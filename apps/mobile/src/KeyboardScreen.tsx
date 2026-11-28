@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ui } from '@/theme';
+import { KeyboardAvoid } from '@/KeyboardAvoid';
 
 /**
  * Obrazovka s formulárom, ktorú klávesnica neprekryje (Android aj iOS):
- * KeyboardAvoidingView + ScrollView, ťuknutie mimo poľa nezatvára klávesnicu pri ťuknutí na tlačidlo.
+ * KeyboardAvoid + ScrollView, ťuknutie mimo poľa nezatvára klávesnicu pri ťuknutí na tlačidlo.
  * Používaj namiesto holého <ScrollView> na každej obrazovke s TextInput.
  */
 export function KeyboardScreen({
@@ -19,12 +20,7 @@ export function KeyboardScreen({
 >) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: ui.bg }}
-      // „padding“ aj na Androide: s edge-to-edge (SDK 54) okno pri klávesnici nemení veľkosť, „height“ nepomáha
-      behavior="padding"
-      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}
-    >
+    <KeyboardAvoid style={{ flex: 1, backgroundColor: ui.bg }}>
       <ScrollView
         style={style}
         contentContainerStyle={[{ padding: 16, paddingBottom: insets.bottom + 120 }, contentContainerStyle]}
@@ -35,6 +31,6 @@ export function KeyboardScreen({
       >
         {children}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   );
 }

@@ -4,7 +4,6 @@ import {
   FlatList,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Linking,
@@ -21,6 +20,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { io, type Socket } from 'socket.io-client';
 import { API_URL, api, getToken } from '@/api';
+import { KeyboardAvoid } from '@/KeyboardAvoid';
 import { ui } from '@/theme';
 import { inputProps } from '@/inputStyle';
 
@@ -247,13 +247,7 @@ export default function ChatScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      // „padding“ na oboch platformách: na Androide s edge-to-edge (SDK 54) okno pri klávesnici nemení veľkosť,
-      // takže režim „height“ nechával pole na písanie za klávesnicou
-      behavior="padding"
-      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}
-    >
+    <KeyboardAvoid style={styles.container}>
       {error && <Text style={styles.error}>{error}</Text>}
       <FlatList
         ref={listRef}
@@ -333,7 +327,7 @@ export default function ChatScreen() {
           <Text style={styles.sendText}>➤</Text>
         </Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   );
 }
 

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   Platform,
   Modal,
   Pressable,
@@ -16,6 +15,7 @@ import { api } from '@/api';
 import { ui } from '@/theme';
 import { inputProps } from '@/inputStyle';
 import { KeyboardScreen } from '@/KeyboardScreen';
+import { KeyboardAvoid } from '@/KeyboardAvoid';
 
 interface Task {
   id: string;
@@ -314,10 +314,7 @@ function CommentsPane({ task, onClose }: { task: Task; onClose: () => void }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { paddingBottom: insets.bottom + 8 }]}
-      behavior="padding"
-    >
+    <KeyboardAvoid style={[styles.container, { paddingBottom: insets.bottom + 8 }]}>
       <View style={styles.commentsHeader}>
         <Text style={styles.commentsTitle} numberOfLines={1}>
           {task.title}
@@ -354,7 +351,7 @@ function CommentsPane({ task, onClose }: { task: Task; onClose: () => void }) {
           <Text style={styles.commentSendText}>Pridať</Text>
         </Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   );
 }
 
