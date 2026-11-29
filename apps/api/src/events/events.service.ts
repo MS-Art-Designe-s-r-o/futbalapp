@@ -12,6 +12,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ClubsService } from '../clubs/clubs.service';
 import { EmailService } from '../notifications/email.service';
+import { EventNotifyService } from './event-notify.service';
+import { diffEvent } from './event-notify-format';
 import { bySlovakName } from '../members/members.service';
 import { resolveParticipantClubs } from './tournament-clubs';
 import { canManageTeam, coachBlockedFromTeam, coachTeamIds, isDemoScope, isGkCoach, isStaff } from '../auth/scope';
@@ -44,6 +46,7 @@ export class EventsService {
     private readonly prisma: PrismaService,
     private readonly clubs: ClubsService,
     private readonly email: EmailService,
+    private readonly notify: EventNotifyService,
   ) {}
 
   list(params: { categoryCode?: string; teamId?: string; from?: Date; to?: Date; type?: string; isDemo?: boolean }) {
@@ -687,10 +690,12 @@ export class EventsService {
       await this.prisma.match.updateMany({ where: { eventId }, data: { isFriendly: input.friendly } });
     }
     // zmena súpera — len priateľský/interný zápas (súťažný zápas z futbalnetu sa synchronizuje)
+    const extraChanges: string[] = [];
     const newOpponent = input.opponent?.trim();
     if (newOpponent && event.type === 'MATCH') {
       const m = await this.prisma.match.findUnique({ where: { eventId } });
       if (m && m.opponent !== newOpponent) {
+        extraChanges.push(`Súper: ${m.opponent} → ${newOpponent}`);
         if (!(m.isFriendly || event.source === 'INTERNAL')) {
           throw new BadRequestException('Súpera súťažného zápasu z futbalnetu nemožno meniť');
         }
@@ -699,92 +704,12 @@ export class EventsService {
         await this.prisma.match.update({ where: { eventId }, data: { opponent: newOpponent, opponentLogo } });
       }
     }
-    // zmena termínu → e-mail dotknutým (chyba pri odosielaní nesmie zhodiť uloženie)
-    const time = (d: Date | null) => (d ? d.getTime() : null);
-    if (time(event.startAt) !== time(updated.startAt) || time(event.endAt) !== time(updated.endAt)) {
-      void this.notifyRescheduled(event, updated).catch(() => undefined);
+    // zmena údajov udalosti → push + e-mail hráčom, rodičom a trénerom (chyba nesmie zhodiť uloženie)
+    const changes = [...diffEvent(event, updated), ...extraChanges];
+    if (changes.length > 0) {
+      void this.notify.changed(updated, changes, { actorId: user.id }).catch(() => undefined);
     }
     return updated;
-  }
-
-  /**
-   * Oznam o zmene termínu: tréning → hráči družstva, ich rodičia a tréneri družstva;
-   * zápas/turnaj → nominovaní hráči, ich rodičia a tréneri družstva.
-   */
-  private async notifyRescheduled(
-    before: { startAt: Date; endAt: Date | null; type: string; teamId: string | null },
-    after: { id: string; startAt: Date; endAt: Date | null; type: string; teamId: string | null; title: string; location: string | null },
-  ) {
-    if (after.startAt.getTime() < Date.now()) return;
-    const isMeeting = after.type === 'PARENT_MEETING';
-    if (!after.teamId && !isMeeting) return;
-    const isMatch = after.type === 'MATCH' || after.type === 'TOURNAMENT';
-    if (!isMatch && !isMeeting && after.type !== 'TRAINING') return;
-
-    const memberSelect = {
-      user: { select: { email: true } },
-      guardians: { select: { user: { select: { email: true } } } },
-    } as const;
-    let members: Array<{ user: { email: string | null } | null; guardians: Array<{ user: { email: string | null } }> }>;
-    let heading: string;
-    let coachTeamIds: string[] = after.teamId ? [after.teamId] : [];
-    if (isMeeting) {
-      // rodičovské združenie: hráči družstiev z cieľa (prázdny cieľ = celý klub), ich rodičia a tréneri
-      const aud = await this.prisma.team.findMany({ where: { audienceEvents: { some: { id: after.id } } }, select: { id: true } });
-      const ids = aud.map((t) => t.id);
-      if (after.teamId && !ids.includes(after.teamId)) ids.push(after.teamId);
-      coachTeamIds = ids;
-      members = await this.prisma.member.findMany({
-        where: { memberships: { some: { ...(ids.length ? { teamId: { in: ids } } : {}), season: { isActive: true }, leftAt: null } } },
-        select: memberSelect,
-      });
-      heading = 'Zmena termínu rodičovského združenia';
-    } else if (isMatch) {
-      const match = await this.prisma.match.findUnique({
-        where: { eventId: after.id },
-        select: {
-          nominations: { where: { status: { not: 'REMOVED' } }, select: { member: { select: memberSelect } } },
-        },
-      });
-      members = (match?.nominations ?? []).map((n) => n.member);
-      heading = 'Zmena termínu zápasu';
-    } else {
-      members = await this.prisma.member.findMany({
-        where: { memberships: { some: { teamId: after.teamId!, season: { isActive: true }, leftAt: null } } },
-        select: memberSelect,
-      });
-      heading = 'Zmena termínu tréningu';
-    }
-    const coaches = await this.prisma.userRole.findMany({
-      where: { role: 'COACH', ...(isMeeting && coachTeamIds.length === 0 ? {} : { teamId: { in: coachTeamIds } }) },
-      select: { user: { select: { email: true } } },
-    });
-
-    const emails = new Set<string>();
-    const add = (e?: string | null) => e && emails.add(e.trim().toLowerCase());
-    for (const m of members) {
-      add(m.user?.email);
-      for (const g of m.guardians) add(g.user.email);
-    }
-    for (const c of coaches) add(c.user.email);
-    if (emails.size === 0) return;
-
-    const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const range = (a: Date, b: Date | null) => formatEventDateTimeSk(a) + (b ? `–${formatEventTimeSk(b)}` : '');
-    const row = (k: string, v: string) => `<tr><td style="color:#6b7280;padding:2px 8px 2px 0">${k}</td><td>${v}</td></tr>`;
-    const html = `
-      <div style="font-family:Arial,Helvetica,sans-serif;color:#16223c">
-        <h2 style="color:#1a2848">${heading}</h2>
-        <table style="margin:10px 0;font-size:15px">
-          ${row('Udalosť:', `<strong>${esc(after.title)}</strong>`)}
-          ${row('Pôvodný termín:', `<s>${esc(range(before.startAt, before.endAt))}</s>`)}
-          ${row('Nový termín:', `<strong>${esc(range(after.startAt, after.endAt))}</strong>`)}
-          ${after.location ? row('Kde:', esc(after.location)) : ''}
-        </table>
-        <p><a href="https://fkknv.sk/prihlasenie" style="display:inline-block;background:#2b4278;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Otvoriť portál</a></p>
-      </div>`;
-    const subject = `${heading} — ${after.title}`;
-    for (const to of emails) await this.email.send([to], subject, html);
   }
 
   /** Zmaže udalosť; pre opakovaný tréning voliteľne celú budúcu sériu. */
@@ -792,13 +717,24 @@ export class EventsService {
     const event = await this.prisma.event.findUnique({ where: { id: eventId } });
     if (!event) throw new NotFoundException('Udalosť neexistuje');
     if (!(await this.canManageEvent(user, event))) throw new ForbiddenException('Túto udalosť nemôžete odstrániť');
+    // príjemcov treba zistiť pred zmazaním (nominácie, cieľové družstvá sa zmažú spolu s udalosťou)
+    const audience = await this.notify.audience(event).catch(() => ({ userIds: [], emails: [] }));
     if (scope === 'future' && event.recurrenceGroupId) {
+      const series = await this.prisma.event.findMany({
+        where: { recurrenceGroupId: event.recurrenceGroupId, startAt: { gte: event.startAt } },
+        select: { startAt: true },
+        orderBy: { startAt: 'asc' },
+      });
       const res = await this.prisma.event.deleteMany({
         where: { recurrenceGroupId: event.recurrenceGroupId, startAt: { gte: event.startAt } },
       });
+      void this.notify
+        .cancelled(event, audience, { actorId: user.id, series: series.map((x) => x.startAt) })
+        .catch(() => undefined);
       return { deleted: res.count };
     }
     await this.prisma.event.delete({ where: { id: eventId } });
+    void this.notify.cancelled(event, audience, { actorId: user.id }).catch(() => undefined);
     return { deleted: 1 };
   }
 

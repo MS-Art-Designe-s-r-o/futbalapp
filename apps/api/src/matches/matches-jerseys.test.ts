@@ -3,7 +3,7 @@ import { MatchesService } from './matches.service';
 
 function make() {
   const prisma = { match: { update: vi.fn(async (a: unknown) => a) } };
-  const service = new MatchesService(prisma as never, {} as never, {} as never, {} as never);
+  const service = new MatchesService(prisma as never, {} as never, {} as never, {} as never, {} as never);
   (service as any).assertMatchTeam = vi.fn(async () => undefined);
   return { service, prisma };
 }

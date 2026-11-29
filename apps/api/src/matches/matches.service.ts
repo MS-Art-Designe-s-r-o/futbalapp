@@ -1,11 +1,12 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { formatEventDateTimeSk, jerseyColorsSchema, matchLineupSchema, resolveJerseys, type MatchEventInput, type MatchTimerAction } from '@fkknv/shared';
+import { formatEventDateTimeSk, formatEventTimeSk, jerseyColorsSchema, matchLineupSchema, resolveJerseys, type MatchEventInput, type MatchTimerAction } from '@fkknv/shared';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../notifications/push.service';
 import { EmailService } from '../notifications/email.service';
 import { coachBlockedFromTeam, coachTeamIds, isStaff } from '../auth/scope';
 import { VeoService } from '../veo/veo.service';
+import { EventNotifyService } from '../events/event-notify.service';
 import type { AuthUser } from '../auth/current-user.decorator';
 import { applyTimerAction } from './match-timer';
 
@@ -25,6 +26,7 @@ export class MatchesService {
     private readonly pushService: PushService,
     private readonly email: EmailService,
     private readonly veo: VeoService,
+    private readonly notify: EventNotifyService,
   ) {}
 
   /** Tréner smie spravovať zápas len svojho družstva (používa aj MatchVideosService). */
@@ -571,7 +573,33 @@ export class MatchesService {
         if (r.ok) Object.assign(data, r.next);
       }
     }
-    return this.prisma.match.update({ where: { id: matchId }, data });
+    const before = state === 'CANCELLED' ? await this.matchNoticeInfo(matchId) : null;
+    const updated = await this.prisma.match.update({ where: { id: matchId }, data });
+    // zrušenie zápasu → push + e-mail nominovaným hráčom, rodičom a trénerom
+    if (before && before.state !== 'CANCELLED') {
+      void this.notifyCancelled(before.event, user.id).catch(() => undefined);
+    }
+    return updated;
+  }
+
+  /** Údaje o zápase potrebné na upozornenie (stav, udalosť, čas zrazu). */
+  private matchNoticeInfo(matchId: string) {
+    return this.prisma.match.findUnique({
+      where: { id: matchId },
+      select: {
+        state: true,
+        meetAt: true,
+        event: { select: { id: true, type: true, teamId: true, title: true, startAt: true, endAt: true, location: true } },
+      },
+    });
+  }
+
+  private async notifyCancelled(
+    event: { id: string; type: string; teamId: string | null; title: string; startAt: Date; endAt: Date | null; location: string | null },
+    actorId: string,
+  ) {
+    const audience = await this.notify.audience(event);
+    await this.notify.cancelled(event, audience, { actorId });
   }
 
   /**
@@ -654,7 +682,17 @@ export class MatchesService {
       if (!Number.isFinite(n) || n < 1 || n > 60) throw new BadRequestException('Dĺžka polčasu musí byť 1–60 minút');
       data.halfLengthMin = n;
     }
-    return this.prisma.match.update({ where: { id: matchId }, data });
+    const prev = input.meetAt !== undefined ? await this.matchNoticeInfo(matchId) : null;
+    const updated = await this.prisma.match.update({ where: { id: matchId }, data });
+    // zmena času zrazu → upozornenie nominovaným hráčom, rodičom a trénerom
+    if (prev && data.meetAt !== undefined && (prev.meetAt?.getTime() ?? null) !== (data.meetAt?.getTime() ?? null) && prev.state !== 'CANCELLED') {
+      const fmt = (d: Date | null) => (d ? formatEventTimeSk(d) : null);
+      const change = data.meetAt
+        ? `Čas zrazu: ${fmt(prev.meetAt) ? `${fmt(prev.meetAt)} → ` : ''}${fmt(data.meetAt)}`
+        : 'Čas zrazu: zrušený (predvolene hodinu pred začiatkom)';
+      void this.notify.changed(prev.event, [change], { actorId: user.id }).catch(() => undefined);
+    }
+    return updated;
   }
 
   /** Nastaví/odstráni odkaz na video zo zápasu (napr. Veo). */

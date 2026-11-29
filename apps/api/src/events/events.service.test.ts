@@ -18,7 +18,12 @@ function make() {
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 'e1', startAt: new Date('2030-01-01T10:00:00Z'), endAt: new Date('2030-01-01T11:00:00Z'), ...data })),
     },
   };
-  return { prisma, service: new EventsService(prisma as never, {} as never, {} as never) };
+  const notify = {
+    changed: vi.fn(async () => undefined),
+    cancelled: vi.fn(async () => undefined),
+    audience: vi.fn(async () => ({ userIds: ['p1'], emails: ['p1@example.com'] })),
+  };
+  return { prisma, notify, service: new EventsService(prisma as never, {} as never, {} as never, notify as never) };
 }
 
 const base = {
@@ -174,5 +179,62 @@ describe('skupiny brankárov: tréner len tréningy', () => {
     await expect(service.assertGkTeamsOnlyTraining(coach, 'MATCH', ['g1'])).rejects.toMatchObject({ status: 403 });
     await expect(service.assertGkTeamsOnlyTraining(coach, 'TRAINING', ['g1'])).resolves.toBeUndefined();
     await expect(service.assertGkTeamsOnlyTraining(admin, 'MATCH', ['g1'])).resolves.toBeUndefined();
+  });
+});
+
+describe('upozornenia na zmenu a zrušenie udalosti', () => {
+  const start = new Date(Date.now() + 5 * 86_400_000);
+  const end = new Date(start.getTime() + 90 * 60_000);
+  const row = (over: Record<string, unknown> = {}) => ({
+    id: 'e1', type: 'TRAINING', teamId: 't1', seasonId: 's1', title: 'Tréning U10', startAt: start, endAt: end,
+    location: 'Umelka', address: null, pitchId: null, recurrenceGroupId: null, source: 'INTERNAL', ...over,
+  });
+
+  it('zmena miesta pošle upozornenie s opisom zmeny', async () => {
+    const { service, prisma, notify } = make();
+    prisma.event.findUnique = vi.fn(async () => row()) as never;
+    prisma.event.update = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...row(), ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) })) as never;
+    await service.update('e1', { location: 'Hala' } as never, admin);
+    expect(notify.changed).toHaveBeenCalledTimes(1);
+    const [, changes, opts] = notify.changed.mock.calls[0] as unknown as [unknown, string[], { actorId: string }];
+    expect(changes).toEqual(['Miesto: Umelka → Hala']);
+    expect(opts.actorId).toBe('u1');
+  });
+
+  it('úprava bez zmeny údajov neupozorní', async () => {
+    const { service, prisma, notify } = make();
+    prisma.event.findUnique = vi.fn(async () => row()) as never;
+    prisma.event.update = vi.fn(async () => row()) as never;
+    await service.update('e1', { title: 'Tréning U10' } as never, admin);
+    expect(notify.changed).not.toHaveBeenCalled();
+  });
+
+  it('zrušenie (zmazanie) zistí príjemcov pred zmazaním a upozorní po ňom', async () => {
+    const { service, prisma, notify } = make();
+    const order: string[] = [];
+    prisma.event.findUnique = vi.fn(async () => row()) as never;
+    notify.audience.mockImplementation(async () => {
+      order.push('audience');
+      return { userIds: ['p1'], emails: [] };
+    });
+    (prisma.event as unknown as Record<string, unknown>).delete = vi.fn(async () => {
+      order.push('delete');
+      return {};
+    });
+    await service.remove('e1', 'one', admin);
+    expect(order).toEqual(['audience', 'delete']);
+    expect(notify.cancelled).toHaveBeenCalledTimes(1);
+  });
+
+  it('zrušenie série pošle jedno upozornenie so zoznamom termínov', async () => {
+    const { service, prisma, notify } = make();
+    prisma.event.findUnique = vi.fn(async () => row({ recurrenceGroupId: 'g1' })) as never;
+    (prisma.event as unknown as Record<string, unknown>).findMany = vi.fn(async () => [{ startAt: start }, { startAt: new Date(start.getTime() + 7 * 86_400_000) }]);
+    (prisma.event as unknown as Record<string, unknown>).deleteMany = vi.fn(async () => ({ count: 2 }));
+    const res = await service.remove('e1', 'future', admin);
+    expect(res).toEqual({ deleted: 2 });
+    expect(notify.cancelled).toHaveBeenCalledTimes(1);
+    const opts = notify.cancelled.mock.calls[0]![2] as unknown as { series: Date[] };
+    expect(opts.series).toHaveLength(2);
   });
 });

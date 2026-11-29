@@ -151,7 +151,7 @@ describe('vytvorenie turnaja a priateľského zápasu (POST /events)', () => {
       event: { findFirst: vi.fn(async () => null), create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 'e1', ...data })) },
       tournamentParticipant: { createMany: vi.fn(async () => ({ count: 2 })) },
     };
-    return { prisma, reg, service: new EventsService(prisma as never, reg.clubs as never, {} as never) };
+    return { prisma, reg, service: new EventsService(prisma as never, reg.clubs as never, {} as never, {} as never) };
   }
 
   it('turnaj: bez Match, účastníci uložení, nový klub doplnený do registra bez loga, existujúci prevezme logo', async () => {

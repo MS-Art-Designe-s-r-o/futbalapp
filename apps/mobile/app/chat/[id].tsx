@@ -56,10 +56,15 @@ function apiOrigin(): string {
   return m ? m[1]! : API_URL;
 }
 
-/** Lokálny čas „HH:MM" bez Intl (toLocaleTimeString s options padá na Android Hermes). */
+/**
+ * Dátum a čas správy „29. 11. 14:05" (s rokom, ak nejde o aktuálny rok). Bez Intl
+ * (toLocaleTimeString s options padá na Android Hermes).
+ */
 function fmtTime(iso: string): string {
   const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const date = `${d.getDate()}. ${d.getMonth() + 1}.${d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ''}`;
+  return `${date} ${hm}`;
 }
 
 export default function ChatScreen() {
