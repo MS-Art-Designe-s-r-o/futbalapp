@@ -15,14 +15,24 @@ export function KeyboardAvoid({ children, style }: { children: ReactNode; style?
 
   useEffect(() => {
     if (Platform.OS === 'ios') return;
-    const show = Keyboard.addListener('keyboardDidShow', (e) => {
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const measure = (screenY: number) =>
       ref.current?.measureInWindow((_x, y, _w, h) => {
-        const overlap = Math.max(0, y + h - e.endCoordinates.screenY);
-        setPad(Math.round(overlap));
+        setPad(Math.round(Math.max(0, y + h - screenY)));
       });
+    const show = Keyboard.addListener('keyboardDidShow', (e) => {
+      const screenY = e.endCoordinates.screenY;
+      // okno sa môže po zobrazení klávesnice ešte zmenšiť (adjustResize) alebo klávesnica zmeniť výšku — premeraj viackrát
+      measure(screenY);
+      timers.forEach(clearTimeout);
+      timers = [150, 400, 800].map((ms) => setTimeout(() => measure(Keyboard.metrics()?.screenY ?? screenY), ms));
     });
-    const hide = Keyboard.addListener('keyboardDidHide', () => setPad(0));
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      timers.forEach(clearTimeout);
+      setPad(0);
+    });
     return () => {
+      timers.forEach(clearTimeout);
       show.remove();
       hide.remove();
     };
