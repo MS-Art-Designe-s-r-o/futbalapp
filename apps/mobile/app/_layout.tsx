@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
@@ -13,16 +13,20 @@ export default function RootLayout() {
     void applyUpdatesOnLaunch();
   }, []);
 
-  // otvorenie príslušnej obrazovky po klepnutí na notifikáciu
+  // otvorenie príslušnej obrazovky po klepnutí na notifikáciu. useLastNotificationResponse
+  // zachytí aj klepnutie, ktorým sa aplikácia spustila z úplne zatvoreného stavu (listener to nevidí).
+  const lastResponse = Notifications.useLastNotificationResponse();
+  const handledResponse = useRef<string | null>(null);
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { type?: string; channelId?: string; newsId?: string };
-      if (data?.type === 'task') router.push('/tasks');
-      else if (data?.type === 'chat' && data.channelId) router.push(`/chat/${data.channelId}`);
-      else if (data?.type === 'news') router.push('/news');
-    });
-    return () => sub.remove();
-  }, [router]);
+    if (!lastResponse) return;
+    const key = `${lastResponse.notification.request.identifier}:${lastResponse.notification.date}`;
+    if (handledResponse.current === key) return;
+    handledResponse.current = key;
+    const data = lastResponse.notification.request.content.data as { type?: string; channelId?: string; newsId?: string };
+    if (data?.type === 'task') router.push('/tasks');
+    else if (data?.type === 'chat' && data.channelId) router.push(`/chat/${data.channelId}`);
+    else if (data?.type === 'news') router.push(data.newsId ? `/news/${data.newsId}` : '/news');
+  }, [lastResponse, router]);
 
   return (
     <>
@@ -49,6 +53,7 @@ export default function RootLayout() {
         <Stack.Screen name="matches/played" options={{ title: 'Odohrané zápasy' }} />
         <Stack.Screen name="chat/index" options={{ title: 'Kanály' }} />
         <Stack.Screen name="news/index" options={{ title: 'Novinky' }} />
+        <Stack.Screen name="news/[id]" options={{ title: 'Novinka' }} />
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       </Stack>
     </>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import { API_URL, api } from '@/api';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { api } from '@/api';
 import { ui } from '@/theme';
 
 interface NewsItem {
@@ -21,6 +21,7 @@ const fmtDate = (iso: string) => {
 
 /** Novinky pre členov: video a text o tom, čo je nové v portáli a aplikáciách (zverejňuje len admin v portáli). */
 export default function NewsScreen() {
+  const router = useRouter();
   const [items, setItems] = useState<NewsItem[]>([]);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [refreshing, setRefreshing] = useState(false);
@@ -61,7 +62,7 @@ export default function NewsScreen() {
       }
       ListEmptyComponent={<Text style={styles.empty}>Zatiaľ nie sú žiadne novinky.</Text>}
       renderItem={({ item }) => (
-        <View style={styles.card}>
+        <Pressable style={styles.card} onPress={() => router.push(`/news/${item.id}`)}>
           <View style={styles.metaRow}>
             {newIds.has(item.id) && <Text style={styles.newTag}>NOVÉ</Text>}
             {item.publishedAt && <Text style={styles.date}>{fmtDate(item.publishedAt)}</Text>}
@@ -71,12 +72,12 @@ export default function NewsScreen() {
           {(item.hasVideo || item.videoUrl) && (
             <Pressable
               style={styles.playBtn}
-              onPress={() => Linking.openURL(item.hasVideo ? `${API_URL}/app-news/videos/${item.id}` : item.videoUrl!)}
+              onPress={() => router.push(`/news/${item.id}`)}
             >
               <Text style={styles.playText}>▶ Prehrať video</Text>
             </Pressable>
           )}
-        </View>
+        </Pressable>
       )}
     />
   );

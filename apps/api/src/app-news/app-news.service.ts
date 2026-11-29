@@ -73,6 +73,14 @@ export class AppNewsService {
     return { marked: unseen.length };
   }
 
+  /** Označí jednu novinku ako videnú (po otvorení jej detailu). */
+  async markSeen(id: string, user: AuthUser) {
+    const news = await this.prisma.appNews.findUnique({ where: { id }, select: { id: true, publishedAt: true } });
+    if (!news || !news.publishedAt) throw new NotFoundException('Novinka neexistuje');
+    await this.prisma.appNewsView.createMany({ data: [{ newsId: id, userId: user.id }], skipDuplicates: true });
+    return { marked: 1 };
+  }
+
   async create(input: { title: string; body?: string; videoUrl?: string }, user: AuthUser) {
     const title = input.title?.trim();
     if (!title) throw new BadRequestException('Zadajte názov novinky');

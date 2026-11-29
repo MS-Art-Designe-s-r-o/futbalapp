@@ -47,3 +47,18 @@ describe('AppNewsService', () => {
     expect(b.push.notifyUsers).not.toHaveBeenCalled();
   });
 });
+
+describe('markSeen (detail novinky)', () => {
+  it('označí zverejnenú novinku ako videnú; koncept alebo neexistujúcu odmietne', async () => {
+    const create = vi.fn(async () => ({ count: 1 }));
+    const find = vi.fn(async ({ where }: { where: { id: string } }) =>
+      where.id === 'n1' ? { id: 'n1', publishedAt: new Date() } : where.id === 'draft' ? { id: 'draft', publishedAt: null } : null,
+    );
+    const svc = new AppNewsService({ appNews: { findUnique: find }, appNewsView: { createMany: create } } as never, {} as never);
+    const user = { id: 'u1', roles: [] } as never;
+    await expect(svc.markSeen('n1', user)).resolves.toEqual({ marked: 1 });
+    expect(create).toHaveBeenCalledWith({ data: [{ newsId: 'n1', userId: 'u1' }], skipDuplicates: true });
+    await expect(svc.markSeen('draft', user)).rejects.toMatchObject({ status: 404 });
+    await expect(svc.markSeen('zzz', user)).rejects.toMatchObject({ status: 404 });
+  });
+});

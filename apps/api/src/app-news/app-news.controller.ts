@@ -39,6 +39,12 @@ export class AppNewsController {
     return this.news.markAllSeen(user);
   }
 
+  /** Označí jednu novinku ako videnú (detail novinky v aplikácii). */
+  @Post(':id/seen')
+  seenOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.news.markSeen(id, user);
+  }
+
   /** Prehrávanie nahraného videa (Range/206 cez sendFile). */
   @Public()
   @Get('videos/:id')
