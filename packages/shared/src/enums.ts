@@ -64,8 +64,8 @@ export function positionsShort(p1: string | null | undefined, p2?: string | null
 /** Označenie priateľského zápasu (Match.isFriendly) — napr. namiesto súťaže. */
 export const FRIENDLY_MATCH_LABEL_SK = 'Priateľský zápas';
 
-/** Povrch ihriska. HP = hala s palubovkou (parkety). */
-export const SURFACE_CODES = ['PT', 'UT', 'VT', 'MT', 'MI', 'HP'] as const;
+/** Povrch ihriska. HP = palubovka (hala). */
+export const SURFACE_CODES = ['PT', 'UT', 'VT', 'MT', 'MI', 'HP', 'LP', 'PI', 'AS', 'BE', 'TA', 'GG', 'SK', 'HL'] as const;
 export type SurfaceCode = (typeof SURFACE_CODES)[number];
 export const SURFACE_LABELS_SK: Record<SurfaceCode, string> = {
   PT: 'Prírodná tráva',
@@ -73,7 +73,15 @@ export const SURFACE_LABELS_SK: Record<SurfaceCode, string> = {
   VT: 'Veľká telocvičňa',
   MT: 'Malá telocvičňa',
   MI: 'Multifunkčné ihrisko',
-  HP: 'Hala (palubovka)',
+  HP: 'Palubovka',
+  LP: 'Liaty polyuretán',
+  PI: 'Piesok',
+  AS: 'Asfalt',
+  BE: 'Betón',
+  TA: 'Tartan',
+  GG: 'Gumený granulát',
+  SK: 'Škvara',
+  HL: 'Hlina',
 };
 
 export const PAYMENT_STATUSES = ['PENDING', 'PAID', 'PARTIAL', 'OVERDUE', 'WAIVED'] as const;
