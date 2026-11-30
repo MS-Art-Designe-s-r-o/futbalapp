@@ -1,6 +1,6 @@
 'use client';
 
-import { SURFACE_LABELS_SK, type SurfaceCode } from '@fkknv/shared';
+import { SURFACE_GROUPS, SURFACE_LABELS_SK, type SurfaceCode } from '@fkknv/shared';
 import { SurfaceOptions } from '@/components/surface-options';
 import { inputCls, labelCls } from '@/components/ui';
 
@@ -39,12 +39,19 @@ export function PitchPicker({
         <div>
           <label className={labelCls}>Hracia plocha</label>
           <select value={pitchId} onChange={(e) => onPitch(e.target.value)} className={inputCls}>
-            {pitches.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} — {SURFACE_LABELS_SK[p.surface]}
-              </option>
-            ))}
-            <option value="">Iné (napísať)…</option>
+            {SURFACE_GROUPS.map((g) => {
+              const list = pitches.filter((p) => g.codes.includes(p.surface));
+              return list.length === 0 ? null : (
+                <optgroup key={g.label} label={g.label}>
+                  {list.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} — {SURFACE_LABELS_SK[p.surface]}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
+            <option value="">Iné miesto — vybrať povrch…</option>
           </select>
         </div>
       )}
