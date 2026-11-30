@@ -896,9 +896,11 @@ function TrainingModal({
   useEffect(() => {
     if (open && teams[0] && teamIds.length === 0) setTeamIds([teams[0].id]);
   }, [open, teams, teamIds]);
+  // predvolená plocha sa nastaví len pri otvorení (nie pri každej zmene — inak by sa „iné miesto“ hneď prepísalo)
   useEffect(() => {
-    if (open && pitches[0] && !pitchId) setPitchId(pitches[0].id);
-  }, [open, pitches, pitchId]);
+    if (open && pitches[0]) setPitchId((cur) => cur || pitches[0]!.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, pitches.length]);
   useEffect(() => {
     if (open && initialDate) {
       setRecurring(false);
@@ -1139,9 +1141,11 @@ function MatchModal({
   useEffect(() => {
     if (open && teams[0] && !teamId) setTeamId(teams[0].id);
   }, [open, teams, teamId]);
+  // predvolená plocha sa nastaví len pri otvorení (nie pri každej zmene — inak by sa „iné miesto“ hneď prepísalo)
   useEffect(() => {
-    if (open && pitches[0] && !pitchId) setPitchId(pitches[0].id);
-  }, [open, pitches, pitchId]);
+    if (open && pitches[0]) setPitchId((cur) => cur || pitches[0]!.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, pitches.length]);
   useEffect(() => {
     if (open && initialDate) setDate(initialDate);
   }, [open, initialDate]);

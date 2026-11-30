@@ -38,7 +38,18 @@ export function PitchPicker({
       {pitches.length > 0 && (
         <div>
           <label className={labelCls}>Hracia plocha</label>
-          <select value={pitchId} onChange={(e) => onPitch(e.target.value)} className={inputCls}>
+          <select
+            value={pitchId}
+            onChange={(e) => {
+              onPitch(e.target.value);
+              if (e.target.value) {
+                onLocation('');
+                onSurface('');
+              }
+            }}
+            className={inputCls}
+          >
+            <option value="">— nevybraná (zadať nižšie iné miesto) —</option>
             {SURFACE_GROUPS.map((g) => {
               const list = pitches.filter((p) => g.codes.includes(p.surface));
               return list.length === 0 ? null : (
@@ -51,25 +62,40 @@ export function PitchPicker({
                 </optgroup>
               );
             })}
-            <option value="">Iné miesto — vybrať povrch…</option>
           </select>
         </div>
       )}
-      {other && (
-        <>
-          <div>
-            <label className={labelCls}>Miesto</label>
-            <input value={location} onChange={(e) => onLocation(e.target.value)} className={inputCls} placeholder="Ihrisko KNV" list="venue-list" />
-          </div>
-          <div>
-            <label className={labelCls}>Povrch</label>
-            <select value={surface} onChange={(e) => onSurface(e.target.value)} className={inputCls}>
-              <option value="">—</option>
-              <SurfaceOptions />
-            </select>
-          </div>
-        </>
-      )}
+      <div className={`space-y-3 rounded-md border p-3 ${other ? 'border-club-600' : 'border-gray-200'}`}>
+        <p className="text-sm font-semibold text-club-900">Iné miesto / iný povrch</p>
+        <p className="text-xs text-gray-500">Použite, ak plocha nie je v zozname vyššie. Po vyplnení sa zoznam plôch nepoužije.</p>
+        <div>
+          <label className={labelCls}>Miesto</label>
+          <input
+            value={location}
+            onChange={(e) => {
+              onLocation(e.target.value);
+              if (e.target.value) onPitch('');
+            }}
+            className={inputCls}
+            placeholder="Ihrisko KNV"
+            list="venue-list"
+          />
+        </div>
+        <div>
+          <label className={labelCls}>Povrch</label>
+          <select
+            value={surface}
+            onChange={(e) => {
+              onSurface(e.target.value);
+              if (e.target.value) onPitch('');
+            }}
+            className={inputCls}
+          >
+            <option value="">—</option>
+            <SurfaceOptions />
+          </select>
+        </div>
+      </div>
       <AddressField value={address} onChange={onAddress} />
     </>
   );
