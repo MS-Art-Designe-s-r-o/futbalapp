@@ -47,3 +47,43 @@ describe('GreetingsService', () => {
     expect(push.notifyUsers).not.toHaveBeenCalled();
   });
 });
+
+describe('calendar (kalendár narodenín a meniny)', () => {
+  const mk = (isStaffUser: boolean) => {
+    const prisma = {
+      season: { findFirst: vi.fn(async () => ({ id: 's1' })) },
+      teamMembership: {
+        findMany: vi.fn(async () => [
+          { memberId: 'm1', teamId: 't1', team: { name: 'U11' } },
+          { memberId: 'm2', teamId: 't2', team: { name: 'U15A' } },
+        ]),
+      },
+      member: {
+        findMany: vi.fn(async (a: { where: { OR?: unknown } }) =>
+          a.where.OR ? [{ id: 'mine' }] : [
+            { id: 'm1', firstName: 'Marek', birthDate: new Date('2017-12-02T00:00:00Z') },
+            { id: 'm2', firstName: 'Dana', birthDate: new Date('2010-05-05T00:00:00Z') },
+          ],
+        ),
+      },
+    };
+    const svc = new GreetingsService(prisma as never, {} as never, {} as never);
+    const user = { id: 'u', roles: isStaffUser ? [{ role: 'ADMIN', teamId: null }] : [{ role: 'COACH', teamId: 't1' }] } as never;
+    return { svc, user };
+  };
+  it('vedenie vidí všetkých; len krstné meno, druh a družstvo (bez veku)', async () => {
+    const { svc, user } = mk(true);
+    expect(await svc.calendar(user, day('2026-12-01'), day('2026-12-31'))).toEqual([
+      { date: '2026-12-02', kind: 'BIRTHDAY', firstName: 'Marek', teamName: 'U11' },
+    ]);
+    expect(await svc.calendar(user, day('2026-04-01'), day('2026-04-30'))).toEqual([
+      { date: '2026-04-16', kind: 'NAMEDAY', firstName: 'Dana', teamName: 'U15A' },
+      { date: '2026-04-25', kind: 'NAMEDAY', firstName: 'Marek', teamName: 'U11' },
+    ]);
+  });
+  it('tréner vidí len hráčov svojho družstva', async () => {
+    const { svc, user } = mk(false);
+    const r = await svc.calendar(user, day('2026-04-01'), day('2026-04-30'));
+    expect(r).toEqual([{ date: '2026-04-25', kind: 'NAMEDAY', firstName: 'Marek', teamName: 'U11' }]);
+  });
+});

@@ -3,6 +3,8 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../notifications/push.service';
 import { EmailService } from '../notifications/email.service';
+import { coachTeamIds, isStaff } from '../auth/scope';
+import type { AuthUser } from '../auth/current-user.decorator';
 import {
   ageOn,
   buildEmailHtml,
@@ -137,5 +139,53 @@ export class GreetingsService {
     });
     const unmatched = [...new Set(members.filter((m) => !namedayFor(m.firstName)).map((m) => m.firstName))].sort();
     return { upcoming, unmatched };
+  }
+
+  /**
+   * Narodeniny a meniny pre kalendár (len krstné meno + druh + družstvo, bez veku):
+   * vedenie vidí všetkých hráčov, ostatní len hráčov svojich družstiev (trénerské, vlastné, detí).
+   */
+  async calendar(user: AuthUser, from: Date, to: Date): Promise<Array<{ date: string; kind: 'BIRTHDAY' | 'NAMEDAY'; firstName: string; teamName: string | null }>> {
+    const season = await this.prisma.season.findFirst({ where: { isActive: true } });
+    const memberships = season
+      ? await this.prisma.teamMembership.findMany({
+          where: { seasonId: season.id, leftAt: null },
+          select: { memberId: true, teamId: true, team: { select: { name: true } } },
+        })
+      : [];
+    const teamsOf = new Map<string, Array<{ id: string; name: string }>>();
+    for (const m of memberships) teamsOf.set(m.memberId, [...(teamsOf.get(m.memberId) ?? []), { id: m.teamId, name: m.team.name }]);
+
+    let visibleTeams: Set<string> | null = null; // null = všetky (vedenie)
+    if (!isStaff(user)) {
+      const mine = new Set<string>(coachTeamIds(user));
+      const own = await this.prisma.member.findMany({
+        where: { OR: [{ userId: user.id }, { guardians: { some: { userId: user.id } } }] },
+        select: { id: true },
+      });
+      for (const o of own) for (const t of teamsOf.get(o.id) ?? []) mine.add(t.id);
+      visibleTeams = mine;
+    }
+
+    const members = await this.prisma.member.findMany({
+      where: { status: 'ACTIVE', isDemo: false, birthDate: { not: null } },
+      select: { id: true, firstName: true, birthDate: true },
+    });
+    const out: Array<{ date: string; kind: 'BIRTHDAY' | 'NAMEDAY'; firstName: string; teamName: string | null }> = [];
+    const days = Math.min(70, Math.max(1, Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1));
+    for (const m of members) {
+      if (!m.birthDate) continue;
+      const teams = teamsOf.get(m.id) ?? [];
+      const shown = visibleTeams ? teams.filter((t) => visibleTeams!.has(t.id)) : teams;
+      if (visibleTeams && shown.length === 0) continue;
+      const match = namedayFor(m.firstName);
+      const first = m.firstName.trim().split(/\s+/)[0] ?? m.firstName;
+      for (let i = 0; i < days; i++) {
+        const day = new Date(from.getTime() + i * 86_400_000);
+        const kind = isBirthdayToday(m.birthDate, day) ? 'BIRTHDAY' : match?.dates.includes(mdOf(day)) ? 'NAMEDAY' : null;
+        if (kind) out.push({ date: day.toISOString().slice(0, 10), kind, firstName: first, teamName: shown[0]?.name ?? null });
+      }
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date) || a.firstName.localeCompare(b.firstName, 'sk'));
   }
 }

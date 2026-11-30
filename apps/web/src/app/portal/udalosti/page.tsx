@@ -30,6 +30,16 @@ interface Team {
   teamCategory: { code: string; name: string; sortOrder: number };
   isGoalkeeperGroup?: boolean;
 }
+/** Narodeniny / meniny v kalendári: len krstné meno, druh a družstvo. */
+interface Greeting {
+  date: string;
+  kind: 'BIRTHDAY' | 'NAMEDAY';
+  firstName: string;
+  teamName: string | null;
+}
+
+const greetingLabel = (g: Greeting) => `${g.kind === 'BIRTHDAY' ? '🎂' : '🎉'} ${g.firstName}`;
+
 interface Pitch {
   id: string;
   name: string;
@@ -196,6 +206,7 @@ export default function EventsPage() {
   const [pitches, setPitches] = useState<Pitch[]>([]);
   const [occupancy, setOccupancy] = useState<Occupancy[]>([]);
   const [pitchFilter, setPitchFilter] = useState('');
+  const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [dayOpen, setDayOpen] = useState<string | null>(null);
   const [initialDate, setInitialDate] = useState('');
   const [opponents, setOpponents] = useState<string[]>([]);
@@ -251,6 +262,12 @@ export default function EventsPage() {
       }
       const list = await api<EventItem[]>(url);
       setEvents(list);
+      {
+        const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const gFrom = view === 'month' ? new Date(month.getFullYear(), month.getMonth(), 1) : new Date();
+        const gTo = view === 'month' ? new Date(month.getFullYear(), month.getMonth() + 1, 0) : new Date(Date.now() + 30 * 86_400_000);
+        api<Greeting[]>(`/greetings/calendar?from=${ymd(gFrom)}&to=${ymd(gTo)}`).then(setGreetings).catch(() => setGreetings([]));
+      }
       if (canManage(me)) {
         const from = new Date(month.getFullYear(), month.getMonth(), 1);
         const to = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59);
@@ -406,6 +423,7 @@ export default function EventsPage() {
 
       {view === 'list' ? (
         <>
+          <GreetingsList greetings={greetings} />
           <EventList tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} title="Najbližšie" events={grouped.upcoming} empty="Žiadne naplánované udalosti." />
           {grouped.past.length > 0 && <EventList tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} title="Odohrané" events={grouped.past.slice(0, 20)} empty="" />}
         </>
@@ -415,6 +433,7 @@ export default function EventsPage() {
           nominated={nominatedMatchIds}
           month={month}
           events={events}
+          greetings={greetings}
           pitchOccupancy={pitchFilter ? occupancy.filter((o) => o.pitchId === pitchFilter) : null}
           onDayClick={canManage(me) ? setDayOpen : undefined}
          
@@ -600,6 +619,7 @@ function MonthView({
   nominated,
   month,
   events,
+  greetings,
   pitchOccupancy,
   onDayClick,
 }: {
@@ -607,6 +627,7 @@ function MonthView({
   nominated: Set<string>;
   month: Date;
   events: EventItem[];
+  greetings: Greeting[];
   /** zvolená plocha: namiesto udalostí sa v bunkách zobrazí jej obsadenosť */
   pitchOccupancy: Occupancy[] | null;
   /** klik na deň (len pre vedenie/trénera) → vytvorenie tréningu/zápasu */
@@ -626,6 +647,12 @@ function MonthView({
       arr.push(e);
       byDay.set(d.getUTCDate(), arr);
     }
+  }
+
+  const greetByDay = new Map<number, Greeting[]>();
+  for (const g of greetings) {
+    const [gy, gm, gd] = g.date.split('-').map(Number);
+    if (gy === year && gm === m + 1 && gd) greetByDay.set(gd, [...(greetByDay.get(gd) ?? []), g]);
   }
 
   const occByDay = new Map<number, Occupancy[]>();
@@ -692,6 +719,16 @@ function MonthView({
                         >
                           {formatEventTimeSk(o.startAt)}
                           {o.endAt ? `–${formatEventTimeSk(o.endAt)}` : ''} {o.teamName ?? o.title}
+                        </div>
+                      ))}
+                    {!pitchOccupancy &&
+                      (greetByDay.get(d) ?? []).map((g, gi) => (
+                        <div
+                          key={`g${gi}`}
+                          title={`${g.kind === 'BIRTHDAY' ? 'Narodeniny' : 'Meniny'}${g.teamName ? ` · ${g.teamName}` : ''}`}
+                          className={`truncate rounded px-1 py-0.5 text-[11px] font-semibold ${g.kind === 'BIRTHDAY' ? 'bg-pink-100 text-pink-900' : 'bg-yellow-100 text-yellow-900'}`}
+                        >
+                          {greetingLabel(g)}
                         </div>
                       ))}
                     {pitchOccupancy && (occByDay.get(d) ?? []).length === 0 && (
@@ -1320,5 +1357,36 @@ function MatchModal({
         </div>
       </div>
     </Modal>
+  );
+}
+
+
+/** Najbližšie narodeniny a meniny (30 dní): len krstné meno + družstvo. */
+function GreetingsList({ greetings }: { greetings: Greeting[] }) {
+  if (greetings.length === 0) return null;
+  const byDate = new Map<string, Greeting[]>();
+  for (const g of greetings) byDate.set(g.date, [...(byDate.get(g.date) ?? []), g]);
+  const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' });
+  return (
+    <section>
+      <h2 className="mb-2 font-bold text-club-900">Narodeniny a meniny</h2>
+      <div className="space-y-1">
+        {[...byDate.entries()].map(([date, list]) => (
+          <div key={date} className="flex flex-wrap items-center gap-2 rounded-md border border-club-100 bg-white px-3 py-2 text-sm">
+            <span className="w-24 shrink-0 text-gray-500">{fmt(date)}</span>
+            {list.map((g, i) => (
+              <span
+                key={i}
+                className={`rounded px-2 py-0.5 font-semibold ${g.kind === 'BIRTHDAY' ? 'bg-pink-100 text-pink-900' : 'bg-yellow-100 text-yellow-900'}`}
+                title={g.teamName ?? undefined}
+              >
+                {greetingLabel(g)} {g.kind === 'BIRTHDAY' ? 'má narodeniny' : 'má meniny'}
+                {g.teamName ? ` · ${g.teamName}` : ''}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

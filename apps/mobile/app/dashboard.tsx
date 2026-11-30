@@ -41,7 +41,22 @@ interface EventItem {
 // logo nášho klubu (FK Košická Nová Ves) z futbalnetu
 const OUR_LOGO = 'https://api.sportnet.online/data/ppo/fk-kosicka-nova-ves.futbalnet.sk/logo';
 
-type Row = { kind: 'header'; label: string; key: string } | { kind: 'event'; e: EventItem; key: string };
+/** Narodeniny / meniny v kalendári: len krstné meno, druh a družstvo (bez veku). */
+interface Greeting {
+  date: string;
+  kind: 'BIRTHDAY' | 'NAMEDAY';
+  firstName: string;
+  teamName: string | null;
+}
+const greetingText = (g: Greeting) =>
+  `${g.kind === 'BIRTHDAY' ? '🎂' : '🎉'} ${g.firstName} ${g.kind === 'BIRTHDAY' ? 'má narodeniny' : 'má meniny'}${g.teamName ? ` · ${g.teamName}` : ''}`;
+const fmtGreetDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' });
+
+type Row =
+  | { kind: 'header'; label: string; key: string }
+  | { kind: 'event'; e: EventItem; key: string }
+  | { kind: 'greeting'; date: string; items: Greeting[]; key: string };
 type ViewMode = 'upcoming' | 'month';
 
 interface RegCard {
@@ -76,6 +91,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [cards, setCards] = useState<RegCard[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [updChecking, setUpdChecking] = useState(false);
@@ -133,6 +149,12 @@ export default function DashboardScreen() {
       }
       const list = await api<EventItem[]>(url);
       setEvents(view === 'month' ? list : list.slice(0, 20));
+      {
+        const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const gFrom = view === 'month' ? new Date(month.getFullYear(), month.getMonth(), 1) : new Date();
+        const gTo = view === 'month' ? new Date(month.getFullYear(), month.getMonth() + 1, 0) : new Date(Date.now() + 30 * 86_400_000);
+        api<Greeting[]>(`/greetings/calendar?from=${ymd(gFrom)}&to=${ymd(gTo)}`).then(setGreetings).catch(() => setGreetings([]));
+      }
       api<RegCard[]>('/members/registration-cards').then(setCards).catch(() => {});
       api<Array<{ matchId: string }>>('/matches/my/nominated')
         .then((rows) => setNominated(new Set(rows.map((r) => r.matchId))))
@@ -170,6 +192,12 @@ export default function DashboardScreen() {
   const trainings = events.filter((e) => e.type === 'TRAINING');
   const others = events.filter((e) => !e.match && e.type !== 'TRAINING');
   const rows: Row[] = [];
+  if (greetings.length) {
+    rows.push({ kind: 'header', label: 'Narodeniny a meniny', key: 'h-g' });
+    const byDate = new Map<string, Greeting[]>();
+    for (const g of greetings) byDate.set(g.date, [...(byDate.get(g.date) ?? []), g]);
+    for (const [date, items] of byDate) rows.push({ kind: 'greeting', date, items, key: `g-${date}` });
+  }
   if (matches.length) {
     rows.push({ kind: 'header', label: 'Najbližšie zápasy', key: 'h-m' });
     matches.forEach((e) => rows.push({ kind: 'event', e, key: e.id }));
@@ -368,6 +396,17 @@ export default function DashboardScreen() {
           ListEmptyComponent={<Text style={styles.empty}>Žiadne udalosti pre dnešok a ďalej.</Text>}
           renderItem={({ item: row }) => {
             if (row.kind === 'header') return <Text style={styles.heading}>{row.label}</Text>;
+            if (row.kind === 'greeting')
+              return (
+                <View style={styles.greetRow}>
+                  <Text style={styles.greetDate}>{fmtGreetDate(row.date)}</Text>
+                  {row.items.map((g, i) => (
+                    <Text key={i} style={[styles.greetChip, g.kind === 'BIRTHDAY' ? styles.greetBirthday : styles.greetNameday]}>
+                      {greetingText(g)}
+                    </Text>
+                  ))}
+                </View>
+              );
             return renderEventCard(row.e);
           }}
         />
@@ -375,6 +414,7 @@ export default function DashboardScreen() {
         <MonthPane
           month={month}
           events={events}
+          greetings={greetings}
           refreshing={refreshing}
           onRefresh={onRefresh}
           onPrev={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
@@ -418,6 +458,7 @@ export default function DashboardScreen() {
 function MonthPane({
   month,
   events,
+  greetings,
   refreshing,
   onRefresh,
   onPrev,
@@ -426,6 +467,7 @@ function MonthPane({
 }: {
   month: Date;
   events: EventItem[];
+  greetings: Greeting[];
   refreshing: boolean;
   onRefresh: () => void;
   onPrev: () => void;
@@ -451,6 +493,12 @@ function MonthPane({
       arr.push(e);
       byDay.set(d.getUTCDate(), arr);
     }
+  }
+
+  const greetByDay = new Map<number, Greeting[]>();
+  for (const g of greetings) {
+    const [gy, gm, gd] = g.date.split('-').map(Number);
+    if (gy === y && gm === m + 1 && gd) greetByDay.set(gd, [...(greetByDay.get(gd) ?? []), g]);
   }
 
   const startWeekday = (new Date(y, m, 1).getDay() + 6) % 7; // Po = 0
@@ -516,6 +564,9 @@ function MonthPane({
                       {dayEvents.slice(0, 3).map((e) => (
                         <View key={e.id} style={[styles.dot, { backgroundColor: eventTypeColor(e.type).bg }]} />
                       ))}
+                      {(greetByDay.get(d) ?? []).slice(0, 2).map((g, gi) => (
+                        <View key={`g${gi}`} style={[styles.dot, { backgroundColor: g.kind === 'BIRTHDAY' ? '#ff7aa0' : '#ffd24a' }]} />
+                      ))}
                     </View>
                   </>
                 ) : null}
@@ -526,6 +577,15 @@ function MonthPane({
       ))}
 
       <View style={styles.selectedBlock}>
+        {selected && (greetByDay.get(selected) ?? []).length > 0 && (
+          <View style={{ marginBottom: 8 }}>
+            {(greetByDay.get(selected) ?? []).map((g, i) => (
+              <Text key={i} style={[styles.greetChip, g.kind === 'BIRTHDAY' ? styles.greetBirthday : styles.greetNameday]}>
+                {greetingText(g)}
+              </Text>
+            ))}
+          </View>
+        )}
         {selected ? (
           selectedEvents.length ? (
             <>
@@ -597,6 +657,11 @@ const styles = StyleSheet.create({
   toggleTextActive: { color: ui.onAccent },
   heading: { fontSize: 18, fontWeight: '800', color: ui.ink, marginBottom: 12 },
   empty: { color: ui.muted, textAlign: 'center', marginTop: 24 },
+  greetRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 6 },
+  greetDate: { color: ui.muted, fontSize: 13, width: 78 },
+  greetChip: { fontSize: 14, fontWeight: '700', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden', marginBottom: 4 },
+  greetBirthday: { backgroundColor: '#4a1a2e', color: '#ffb3c6' },
+  greetNameday: { backgroundColor: '#3d3513', color: '#ffe07a' },
   card: {
     backgroundColor: ui.panel,
     borderRadius: 8,
