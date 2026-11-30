@@ -130,6 +130,14 @@ describe('zmluva (zod)', () => {
     expect(createTournamentMatchSchema.safeParse({ opponent: '  ' }).success).toBe(false);
   });
 
+  it('turnaj: formát, info a odkaz (prázdne = zmazať, zlý odkaz = chyba, HP povrch)', () => {
+    const base = { title: 'Turnaj', type: 'TOURNAMENT', teamId: 't1', startAt: '2030-05-01T09:00:00Z' };
+    const ok = createEventSchema.parse({ ...base, surface: 'HP', tournamentFormat: ' 6 družstiev ', infoText: '', infoUrl: 'https://example.sk/t' });
+    expect(ok).toMatchObject({ surface: 'HP', tournamentFormat: '6 družstiev', infoText: null, infoUrl: 'https://example.sk/t' });
+    expect(createEventSchema.safeParse({ ...base, infoUrl: 'javascript:alert(1)' }).success).toBe(false);
+    expect(createEventSchema.partial().parse({}).infoUrl).toBeUndefined();
+  });
+
   it('POST /events: turnaj s participants aj starý turnaj so súperom, zápas s friendly', () => {
     const base = { title: 'Turnaj', teamId: 't1', startAt: '2030-05-01T09:00:00Z' };
     expect(createEventSchema.parse({ ...base, type: 'TOURNAMENT', participants: ['A', 'a', 'B'] }).participants).toEqual(['A', 'B']);

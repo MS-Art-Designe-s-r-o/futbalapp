@@ -486,6 +486,9 @@ export class EventsService {
         isDemo,
         title: input.title,
         logoUrl: input.logoUrl ?? undefined,
+        ...(input.type === 'TOURNAMENT'
+          ? { tournamentFormat: input.tournamentFormat ?? undefined, infoText: input.infoText ?? undefined, infoUrl: input.infoUrl ?? undefined }
+          : {}),
         startAt: input.startAt,
         endAt: input.endAt,
         location: pitch ? pitch.name : input.location,
@@ -664,6 +667,9 @@ export class EventsService {
       data: {
         title: input.title,
         logoUrl: input.logoUrl,
+        tournamentFormat: input.tournamentFormat,
+        infoText: input.infoText,
+        infoUrl: input.infoUrl,
         teamId: newTeamId,
         startAt: input.startAt,
         endAt: input.endAt,

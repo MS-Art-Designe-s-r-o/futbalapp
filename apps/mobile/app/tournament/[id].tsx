@@ -18,6 +18,9 @@ interface Tournament {
     location: string | null;
     address?: string | null;
     pitchId?: string | null;
+    tournamentFormat?: string | null;
+    infoText?: string | null;
+    infoUrl?: string | null;
     teamId: string | null;
     team: { id: string; name: string } | null;
     legacyMatchId?: string | null;
@@ -272,6 +275,13 @@ export default function TournamentScreen() {
         ) : (
           <Text style={styles.meta}>{event.location}</Text>
         )
+      ) : null}
+      {event.tournamentFormat ? <Text style={styles.meta}>Formát: {event.tournamentFormat}</Text> : null}
+      {event.infoText ? <Text style={[styles.meta, { marginTop: 6 }]}>{event.infoText}</Text> : null}
+      {event.infoUrl ? (
+        <Pressable onPress={() => Linking.openURL(event.infoUrl!)}>
+          <Text style={[styles.meta, { color: ui.lime, textDecorationLine: 'underline', marginTop: 6 }]}>Odkaz na turnaj →</Text>
+        </Pressable>
       ) : null}
 
       <Text style={styles.h}>Zápasy</Text>

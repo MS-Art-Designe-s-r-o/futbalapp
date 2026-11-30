@@ -182,6 +182,16 @@ export const jerseyColorsSchema = z
   .max(2)
   .refine((a) => new Set(a).size === a.length, 'Dresy sa nesmú opakovať');
 
+/// Voliteľný text: orezaný, prázdny = null (zmazať), nezadaný = undefined (nemeniť).
+function eventInfoText(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v === undefined ? undefined : v ? v : null));
+}
+
 export const createEventSchema = z.object({
   type: z.enum(EVENT_TYPES),
   title: z.string().min(2).max(120),
@@ -209,6 +219,16 @@ export const createEventSchema = z.object({
   /// dresy nášho mužstva (0–2 unikátne); staré `jerseyColor` ostáva pre spätnú kompatibilitu
   jerseyColors: jerseyColorsSchema.optional(),
   jerseyColor: z.enum(['DARK', 'LIGHT']).optional(),
+  /// TOURNAMENT: formát turnaja, doplňujúce info pre rodičov a odkaz (prázdne = zmazať)
+  tournamentFormat: eventInfoText(300),
+  infoText: eventInfoText(3000),
+  infoUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .nullish()
+    .refine((v) => !v || /^https?:\/\/\S+$/i.test(v), 'Odkaz musí začínať http:// alebo https://')
+    .transform((v) => (v === undefined ? undefined : v ? v : null)),
   /// zobraziť v kalendári na verejnom webe (platí len pre TRAINING)
   isPublic: z.boolean().optional(),
   /// tréning: potvrdené, že plochu zdieľa s iným tréningom v rovnakom čase (zápas sa nikdy nezdieľa)

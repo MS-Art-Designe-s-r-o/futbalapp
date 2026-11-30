@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { SURFACE_CODES, SURFACE_LABELS_SK, addMinutesToHhmm } from '@fkknv/shared';
 import { api, ApiError } from '@/lib/api';
 import { TrainingIcon } from '@/components/training-icon';
+import { TournamentInfoFields } from '@/components/pitch-picker';
 import { Button, ErrorText, Modal, inputCls, labelCls } from '@/components/ui';
 
 function pad(n: number) {
@@ -27,6 +28,7 @@ export function EventAdminActions({
   location,
   address,
   surface,
+  tournamentInfo,
   matchId,
   matchState,
   opponent,
@@ -42,6 +44,8 @@ export function EventAdminActions({
   location?: string | null;
   address?: string | null;
   surface?: string | null;
+  /** Turnaj: formát, info pre rodičov a odkaz. */
+  tournamentInfo?: { format?: string | null; info?: string | null; url?: string | null };
   matchId?: string;
   matchState?: string;
   /** Súper (zadaj len ak sa dá meniť — priateľský/interný zápas). */
@@ -61,6 +65,9 @@ export function EventAdminActions({
   const [locationVal, setLocationVal] = useState(location ?? '');
   const [addressVal, setAddressVal] = useState(address ?? '');
   const [surfaceVal, setSurfaceVal] = useState(surface ?? '');
+  const [tFormat, setTFormat] = useState(tournamentInfo?.format ?? '');
+  const [tInfo, setTInfo] = useState(tournamentInfo?.info ?? '');
+  const [tUrl, setTUrl] = useState(tournamentInfo?.url ?? '');
   const [opponentVal, setOpponentVal] = useState(opponent ?? '');
   const [clubs, setClubs] = useState<Array<{ id: string; name: string }>>([]);
   const [shared, setShared] = useState<{ message: string; conflicts: Array<{ teamName: string; title: string; startAt: string }> } | null>(null);
@@ -125,6 +132,11 @@ export function EventAdminActions({
         surface: surfaceVal || undefined,
         address: addressVal.trim() || null,
       };
+      if (kind === 'tournament') {
+        body.tournamentFormat = tFormat.trim();
+        body.infoText = tInfo.trim();
+        body.infoUrl = tUrl.trim();
+      }
       let newTitle = titleVal.trim();
       const oppNew = opponentVal.trim();
       if (opponent !== undefined && oppNew && oppNew !== opponent) {
@@ -324,6 +336,9 @@ export function EventAdminActions({
               ))}
             </select>
           </div>
+          {kind === 'tournament' && (
+            <TournamentInfoFields format={tFormat} onFormat={setTFormat} info={tInfo} onInfo={setTInfo} url={tUrl} onUrl={setTUrl} />
+          )}
           <ErrorText>{error}</ErrorText>
           {shared && (
             <div className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

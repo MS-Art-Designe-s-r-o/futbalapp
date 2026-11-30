@@ -695,6 +695,12 @@ model Event {
   /// zverejňujú vždy; tréningy len ak je príznak zapnutý. Ostatné typy nikdy.
   isPublic Boolean     @default(false)
   futbalnetId String?  @unique
+  /// Turnaj: formát turnaja (napr. „hrá sa systémom každý s každým, 2 × 12 min")
+  tournamentFormat String?
+  /// Doplňujúce informácie pre rodičov (program, čo so sebou, zraz…)
+  infoText         String?
+  /// Odkaz na turnaj / podrobnosti (web organizátora, propozície)
+  infoUrl          String?
   /// Spoločné ID pre všetky výskyty opakovaného tréningu (napr. utorky+piatky)
   recurrenceGroupId String?
   /// Zápas turnaja: odkaz na udalosť turnaja (TOURNAMENT). Zmazanie turnaja zmaže aj jeho zápasy.

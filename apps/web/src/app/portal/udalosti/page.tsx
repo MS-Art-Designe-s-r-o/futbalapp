@@ -21,7 +21,7 @@ import { ClubPicker } from '@/components/club-picker';
 import { MediaBadge } from '@/components/video-icon';
 import { ParentMeetingIcon, TrainingIcon, trainingLabel } from '@/components/training-icon';
 import { JerseyBadges, JerseyIcon, JerseyPicker, type JerseyColor } from '@/components/jersey';
-import { PitchPicker } from '@/components/pitch-picker';
+import { PitchPicker, TournamentInfoFields } from '@/components/pitch-picker';
 import { ParentMeetingModal } from '@/components/parent-meeting-modal';
 
 interface Team {
@@ -1119,6 +1119,9 @@ function MatchModal({
   const [location, setLocation] = useState('');
   const [address, setAddress] = useState('');
   const [surface, setSurface] = useState('');
+  const [tFormat, setTFormat] = useState('');
+  const [tInfo, setTInfo] = useState('');
+  const [tUrl, setTUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -1127,7 +1130,9 @@ function MatchModal({
   useEffect(() => {
     if (time) setEndTime(addMinutesToHhmm(time, defaultEventMinutes(type === 'TOURNAMENT' ? 'TOURNAMENT' : 'MATCH', catCode)));
   }, [time, type, catCode]);
-  const usePitch = isHome && !!pitchId;
+  // turnaj: zoznam hál/plôch sa ponúka vždy (aj pri „vonku“); zápas len doma
+  const pickPitch = isHome || type === 'TOURNAMENT';
+  const usePitch = pickPitch && !!pitchId;
   const endInvalid = !!time && !!endTime && endTime <= time;
   const endMissing = usePitch && !endTime;
 
@@ -1161,9 +1166,12 @@ function MatchModal({
               teamId,
               startAt: `${date}T${time}:00.000Z`,
               endAt: endTime ? `${date}T${endTime}:00.000Z` : undefined,
-              ...placeFields(isHome ? pitchId : '', location, surface),
+              ...placeFields(pitchId, location, surface),
               address: address.trim() || undefined,
               participants,
+              tournamentFormat: tFormat.trim() || undefined,
+              infoText: tInfo.trim() || undefined,
+              infoUrl: tUrl.trim() || undefined,
             }
           : null;
       if (body) {
@@ -1289,10 +1297,13 @@ function MatchModal({
             <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={inputCls} />
           </div>
         </div>
-        {isHome ? (
+        {pickPitch ? (
           <PitchPicker pitches={pitches} pitchId={pitchId} onPitch={setPitchId} location={location} onLocation={setLocation} surface={surface} onSurface={setSurface} address={address} onAddress={setAddress} />
         ) : (
           <PitchPicker pitches={[]} pitchId="" onPitch={() => {}} location={location} onLocation={setLocation} surface={surface} onSurface={setSurface} address={address} onAddress={setAddress} />
+        )}
+        {type === 'TOURNAMENT' && (
+          <TournamentInfoFields format={tFormat} onFormat={setTFormat} info={tInfo} onInfo={setTInfo} url={tUrl} onUrl={setTUrl} />
         )}
         <ErrorText>{error}</ErrorText>
         <div className="flex justify-end gap-2">

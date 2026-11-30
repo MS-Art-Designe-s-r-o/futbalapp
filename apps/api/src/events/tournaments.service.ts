@@ -97,6 +97,9 @@ export class TournamentsService {
         address: t.address,
         surface: t.surface,
         pitchId: t.pitchId,
+        tournamentFormat: t.tournamentFormat,
+        infoText: t.infoText,
+        infoUrl: t.infoUrl,
         teamId: t.teamId,
         team: t.team,
         /// starý turnaj s vlastným Match (pred zavedením zápasov turnaja)

@@ -79,3 +79,38 @@ export function AddressField({ value, onChange }: { value: string; onChange: (v:
     </div>
   );
 }
+
+/** Doplňujúce informácie o turnaji pre rodičov: formát, popis a odkaz. */
+export function TournamentInfoFields({
+  format,
+  onFormat,
+  info,
+  onInfo,
+  url,
+  onUrl,
+}: {
+  format: string;
+  onFormat: (v: string) => void;
+  info: string;
+  onInfo: (v: string) => void;
+  url: string;
+  onUrl: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-3 rounded-md border border-gray-200 bg-gray-50 p-3">
+      <p className="text-sm font-semibold text-club-900">Informácie pre rodičov</p>
+      <div>
+        <label className={labelCls}>Formát turnaja</label>
+        <input value={format} onChange={(e) => onFormat(e.target.value)} maxLength={300} className={inputCls} placeholder="napr. 6 družstiev, každý s každým, 1 × 15 min" />
+      </div>
+      <div>
+        <label className={labelCls}>Informácie o turnaji</label>
+        <textarea value={info} onChange={(e) => onInfo(e.target.value)} maxLength={3000} rows={4} className={inputCls} placeholder="Zraz, program, čo so sebou, parkovanie, občerstvenie…" />
+      </div>
+      <div>
+        <label className={labelCls}>Odkaz na turnaj</label>
+        <input value={url} onChange={(e) => onUrl(e.target.value)} maxLength={500} type="url" className={inputCls} placeholder="https://…" />
+      </div>
+    </div>
+  );
+}

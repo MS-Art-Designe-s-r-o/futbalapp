@@ -47,6 +47,10 @@ interface Tournament {
     location: string | null;
     address: string | null;
     pitchId?: string | null;
+    surface?: string | null;
+    tournamentFormat?: string | null;
+    infoText?: string | null;
+    infoUrl?: string | null;
     teamId: string | null;
     team: { id: string; name: string } | null;
   };
@@ -323,6 +327,24 @@ export default function TournamentPage({ params }: { params: Promise<{ id: strin
             {ev.address && <AddressLink address={ev.address} />}
           </p>
         )}
+        {(ev.tournamentFormat || ev.infoText || ev.infoUrl) && (
+          <div className="mt-3 space-y-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
+            {ev.tournamentFormat && (
+              <p>
+                <span className="font-semibold text-club-900">Formát: </span>
+                {ev.tournamentFormat}
+              </p>
+            )}
+            {ev.infoText && <p className="whitespace-pre-line">{ev.infoText}</p>}
+            {ev.infoUrl && (
+              <p>
+                <a href={ev.infoUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-club-600 underline">
+                  Odkaz na turnaj →
+                </a>
+              </p>
+            )}
+          </div>
+        )}
         {manage && (
           <div className="mt-3 flex flex-wrap gap-2">
             <EventAdminActions
@@ -333,6 +355,8 @@ export default function TournamentPage({ params }: { params: Promise<{ id: strin
               title={ev.title}
               location={ev.location}
               address={ev.address}
+              surface={ev.surface}
+              tournamentInfo={{ format: ev.tournamentFormat, info: ev.infoText, url: ev.infoUrl }}
               onChanged={load}
             />
           </div>
