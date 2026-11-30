@@ -24,6 +24,12 @@ export const normName = (s: string) =>
     .replace(/ł/g, 'l')
     .trim();
 
+/** Zdrobneniny a varianty mien, ktoré v kalendároch nie sú (normalizovaný tvar → meno v kalendári). */
+const ALIASES: Record<string, string> = {
+  danka: 'dana',
+  sandro: 'alexander',
+};
+
 type Index = Map<string, string[]>;
 const INDEXES: Array<{ code: string; index: Index }> = CALENDARS.map((c) => {
   const index: Index = new Map();
@@ -51,7 +57,7 @@ export interface NamedayMatch {
 export function namedayFor(firstName: string): NamedayMatch | null {
   const tokens = firstName.split(/[\s\-,]+/).filter((t) => t.length > 1);
   for (const token of tokens) {
-    const key = normName(token);
+    const key = ALIASES[normName(token)] ?? normName(token);
     for (const { code, index } of INDEXES) {
       const dates = index.get(key);
       if (dates) return { calendar: code, name: token, dates };

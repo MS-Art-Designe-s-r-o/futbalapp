@@ -16,6 +16,10 @@ describe('namedayFor', () => {
     expect(namedayFor('Ján Marek')?.name).toBe('Ján');
     expect(namedayFor('Xyzzy Marek')?.name).toBe('Marek');
   });
+  it('zdrobneniny: Danka → Dana (16. 4.), Sandro → Alexander', () => {
+    expect(namedayFor('Danka')).toMatchObject({ calendar: 'SK', dates: ['04-16'] });
+    expect(namedayFor('Sandro Artem')?.dates).toEqual(['02-27']);
+  });
   it('neznáme meno = null', () => {
     expect(namedayFor('Qwxzv')).toBeNull();
     expect(namedayFor('')).toBeNull();
