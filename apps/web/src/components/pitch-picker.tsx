@@ -1,6 +1,7 @@
 'use client';
 
-import { SURFACE_CODES, SURFACE_LABELS_SK, type SurfaceCode } from '@fkknv/shared';
+import { SURFACE_LABELS_SK, type SurfaceCode } from '@fkknv/shared';
+import { SurfaceOptions } from '@/components/surface-options';
 import { inputCls, labelCls } from '@/components/ui';
 
 interface Pitch {
@@ -57,11 +58,7 @@ export function PitchPicker({
             <label className={labelCls}>Povrch</label>
             <select value={surface} onChange={(e) => onSurface(e.target.value)} className={inputCls}>
               <option value="">—</option>
-              {SURFACE_CODES.map((s) => (
-                <option key={s} value={s}>
-                  {s} — {SURFACE_LABELS_SK[s]}
-                </option>
-              ))}
+              <SurfaceOptions />
             </select>
           </div>
         </>

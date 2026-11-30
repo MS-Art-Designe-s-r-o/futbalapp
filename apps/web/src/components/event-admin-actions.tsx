@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { SURFACE_CODES, SURFACE_LABELS_SK, addMinutesToHhmm } from '@fkknv/shared';
+import { addMinutesToHhmm } from '@fkknv/shared';
 import { api, ApiError } from '@/lib/api';
 import { TrainingIcon } from '@/components/training-icon';
 import { TournamentInfoFields } from '@/components/pitch-picker';
+import { SurfaceOptions } from '@/components/surface-options';
 import { Button, ErrorText, Modal, inputCls, labelCls } from '@/components/ui';
 
 function pad(n: number) {
@@ -329,11 +330,7 @@ export function EventAdminActions({
             <label className={labelCls}>Povrch</label>
             <select value={surfaceVal} onChange={(e) => setSurfaceVal(e.target.value)} className={inputCls}>
               <option value="">—</option>
-              {SURFACE_CODES.map((s) => (
-                <option key={s} value={s}>
-                  {s} — {SURFACE_LABELS_SK[s]}
-                </option>
-              ))}
+              <SurfaceOptions />
             </select>
           </div>
           {kind === 'tournament' && (

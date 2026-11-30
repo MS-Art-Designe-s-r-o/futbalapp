@@ -65,8 +65,13 @@ export function positionsShort(p1: string | null | undefined, p2?: string | null
 export const FRIENDLY_MATCH_LABEL_SK = 'Priateľský zápas';
 
 /** Povrch ihriska. HP = palubovka (hala). */
-export const SURFACE_CODES = ['PT', 'UT', 'VT', 'MT', 'MI', 'HP', 'LP', 'PI', 'AS', 'BE', 'TA', 'GG', 'SK', 'HL'] as const;
+export const SURFACE_CODES = ['VT', 'MT', 'HP', 'LP', 'PT', 'UT', 'MI', 'PI', 'AS', 'BE', 'TA', 'GG', 'SK', 'HL'] as const;
 export type SurfaceCode = (typeof SURFACE_CODES)[number];
+/** Povrchy zoskupené pre výber: Hala (vnútri) a Vonku. */
+export const SURFACE_GROUPS: ReadonlyArray<{ label: string; codes: readonly SurfaceCode[] }> = [
+  { label: 'Hala', codes: ['VT', 'MT', 'HP', 'LP'] },
+  { label: 'Vonku', codes: ['PT', 'UT', 'MI', 'PI', 'AS', 'BE', 'TA', 'GG', 'SK', 'HL'] },
+];
 export const SURFACE_LABELS_SK: Record<SurfaceCode, string> = {
   PT: 'Prírodná tráva',
   UT: 'Umelá tráva',

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { API_URL, api, getToken } from '@/lib/api';
-import { SURFACE_CODES, SURFACE_LABELS_SK, type SurfaceCode } from '@fkknv/shared';
+import { SURFACE_LABELS_SK, type SurfaceCode } from '@fkknv/shared';
+import { SurfaceOptions } from '@/components/surface-options';
 import { Button, Card, ErrorText, inputCls } from '@/components/ui';
 
 interface PitchRow {
@@ -64,11 +65,7 @@ function PitchesCard({ onErr }: { onErr: (m: string | null) => void }) {
               onChange={(e) => run(() => api(`/pitches/${p.id}`, { method: 'PATCH', body: JSON.stringify({ surface: e.target.value }) }))}
               className="rounded border border-gray-300 px-2 py-1 text-sm"
             >
-              {SURFACE_CODES.map((c) => (
-                <option key={c} value={c}>
-                  {SURFACE_LABELS_SK[c]}
-                </option>
-              ))}
+              <SurfaceOptions />
             </select>
             <input
               defaultValue={p.address ?? ''}
@@ -95,11 +92,7 @@ function PitchesCard({ onErr }: { onErr: (m: string | null) => void }) {
       <div className="flex flex-wrap items-center gap-2">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Názov (napr. Ihrisko KNV – hlavné)" className="min-w-[14rem] flex-1 rounded border border-gray-300 px-2 py-1 text-sm" />
         <select value={surface} onChange={(e) => setSurface(e.target.value as SurfaceCode)} className="rounded border border-gray-300 px-2 py-1 text-sm">
-          {SURFACE_CODES.map((c) => (
-            <option key={c} value={c}>
-              {SURFACE_LABELS_SK[c]}
-            </option>
-          ))}
+          <SurfaceOptions />
         </select>
         <input value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} placeholder="Adresa (pre mapu)" className="min-w-[14rem] flex-1 rounded border border-gray-300 px-2 py-1 text-sm" />
         <Button
