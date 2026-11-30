@@ -12,7 +12,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "ts-node prisma/seed.ts",
     "content:import": "ts-node prisma/import-club-content.ts",
-    "pitches:assign": "ts-node prisma/assign-pitches.ts"
+    "pitches:assign": "ts-node prisma/assign-pitches.ts",
+    "greetings:report": "ts-node prisma/greetings-report.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

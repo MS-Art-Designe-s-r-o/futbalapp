@@ -1381,3 +1381,15 @@ model AppNewsView {
   @@unique([newsId, userId])
   @@index([userId])
 }
+
+/// Odoslané gratulácie (meniny / narodeniny) — zaručuje, že hráč dostane každú gratuláciu len raz za rok.
+model GreetingLog {
+  id       String   @id @default(cuid())
+  memberId String
+  /// BIRTHDAY | NAMEDAY
+  kind     String
+  year     Int
+  sentAt   DateTime @default(now())
+
+  @@unique([memberId, kind, year])
+}

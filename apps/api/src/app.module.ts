@@ -28,6 +28,7 @@ import { PitchesModule } from './pitches/pitches.module';
 import { NominationsModule } from './nominations/nominations.module';
 import { GoalkeepersModule } from './goalkeepers/goalkeepers.module';
 import { AppNewsModule } from './app-news/app-news.module';
+import { GreetingsModule } from './greetings/greetings.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -49,6 +50,7 @@ import { HealthController } from './health.controller';
     ChatModule,
     GoalkeepersModule,
     AppNewsModule,
+    GreetingsModule,
     ReportsModule,
     FutbalnetModule,
     CaptchaModule,
