@@ -48,6 +48,40 @@ describe('AppNewsService', () => {
   });
 });
 
+describe('novinky len pre trénerov', () => {
+  const member = { id: 'p1', email: 'p@x', roles: [{ role: 'PARENT' as const, teamId: null }], isDemo: false };
+  const coach = { id: 'c1', email: 'c@x', roles: [{ role: 'COACH' as const, teamId: 't1' }], isDemo: false };
+
+  it('create uloží príznak coachesOnly', async () => {
+    const { svc, prisma } = make();
+    await svc.create({ title: 'Pre trénerov', coachesOnly: true }, admin);
+    expect(prisma.appNews.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ coachesOnly: true }) }));
+    await svc.create({ title: 'Pre všetkých' }, admin);
+    expect(prisma.appNews.create).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ coachesOnly: false }) }));
+  });
+  it('rodič má v zozname filter coachesOnly: false, tréner nie', async () => {
+    const { svc, prisma } = make();
+    prisma.appNews.findMany = vi.fn(async () => []) as never;
+    await svc.list(member);
+    expect(prisma.appNews.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { publishedAt: { not: null }, coachesOnly: false } }));
+    await svc.list(coach);
+    expect(prisma.appNews.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { publishedAt: { not: null } } }));
+  });
+  it('push o novinke pre trénerov ide len používateľom s rolou trénera', async () => {
+    const { svc, prisma } = make();
+    prisma.appNews.findUnique = vi.fn(async () => ({ id: 'n1', title: 'T', publishedAt: null, coachesOnly: true })) as never;
+    await svc.publish('n1', true);
+    expect(prisma.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { isDemo: false, roles: { some: { role: { in: ['COACH', 'GK_COACH'] } } } } }),
+    );
+  });
+  it('rodič nemôže označiť novinku pre trénerov (404)', async () => {
+    const find = vi.fn(async () => ({ id: 'n1', publishedAt: new Date(), coachesOnly: true }));
+    const svc = new AppNewsService({ appNews: { findUnique: find }, appNewsView: { createMany: vi.fn() } } as never, {} as never);
+    await expect(svc.markSeen('n1', member as never)).rejects.toThrow('neexistuje');
+  });
+});
+
 describe('markSeen (detail novinky)', () => {
   it('označí zverejnenú novinku ako videnú; koncept alebo neexistujúcu odmietne', async () => {
     const create = vi.fn(async () => ({ count: 1 }));

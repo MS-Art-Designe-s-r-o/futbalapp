@@ -11,6 +11,7 @@ interface NewsItem {
   videoUrl: string | null;
   hasVideo: boolean;
   publishedAt: string | null;
+  coachesOnly?: boolean;
   seen: boolean;
 }
 
@@ -67,6 +68,7 @@ export default function NewsScreen() {
             {newIds.has(item.id) && <Text style={styles.newTag}>NOVÉ</Text>}
             {item.publishedAt && <Text style={styles.date}>{fmtDate(item.publishedAt)}</Text>}
           </View>
+          {item.coachesOnly ? <Text style={[styles.date, { color: ui.lime, fontWeight: '800' }]}>PRE TRÉNEROV</Text> : null}
           <Text style={styles.title}>{item.title}</Text>
           {item.body ? <Text style={styles.body}>{item.body}</Text> : null}
           {(item.hasVideo || item.videoUrl) && (

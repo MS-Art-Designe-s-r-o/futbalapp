@@ -15,6 +15,7 @@ interface NewsItem {
   videoSize: number | null;
   createdAt: string;
   publishedAt: string | null;
+  coachesOnly?: boolean;
   seen: boolean;
   viewsCount?: number;
 }
@@ -28,15 +29,17 @@ export default function NewsPage() {
   const admin = isAdmin(me);
   const [items, setItems] = useState<NewsItem[] | null>(null);
   const [totalUsers, setTotalUsers] = useState(0);
+  const [totalCoaches, setTotalCoaches] = useState(0);
   const [error, setError] = useState<string | null>(null);
   // „Nové“ zostane viditeľné počas tohto otvorenia stránky, aj keď sa už označí ako videné
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     try {
-      const res = await api<{ totalUsers: number; items: NewsItem[] }>('/app-news');
+      const res = await api<{ totalUsers: number; totalCoaches?: number; items: NewsItem[] }>('/app-news');
       setItems(res.items);
       setTotalUsers(res.totalUsers);
+      setTotalCoaches(res.totalCoaches ?? 0);
       setNewIds((prev) => new Set([...prev, ...res.items.filter((n) => n.publishedAt && !n.seen).map((n) => n.id)]));
       // otvorenie Noviniek = všetko videné → zruší sa značka v menu
       if (res.items.some((n) => n.publishedAt && !n.seen)) {
@@ -59,6 +62,7 @@ export default function NewsPage() {
   const [link, setLink] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [notify, setNotify] = useState(true);
+  const [coachesOnly, setCoachesOnly] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -74,7 +78,7 @@ export default function NewsPage() {
     try {
       const created = await api<{ id: string }>('/app-news', {
         method: 'POST',
-        body: JSON.stringify({ title, body, videoUrl: mode === 'link' ? link : undefined }),
+        body: JSON.stringify({ title, body, videoUrl: mode === 'link' ? link : undefined, coachesOnly }),
       });
       if (mode === 'file' && file) {
         setProgress(0);
@@ -159,9 +163,29 @@ export default function NewsPage() {
               </div>
             )}
           </div>
+          <div>
+            <label className={labelCls}>Pre koho</label>
+            <div className="flex gap-2">
+              {(
+                [
+                  [false, 'Pre všetkých'],
+                  [true, 'Len pre trénerov'],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setCoachesOnly(v)}
+                  className={`rounded-md px-3 py-1.5 text-sm ${coachesOnly === v ? 'bg-club-600 text-white' : 'bg-club-50 text-club-700'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-            🔔 Poslať push notifikáciu všetkým členom
+            🔔 Poslať push notifikáciu {coachesOnly ? 'trénerom' : 'všetkým členom'}
           </label>
           <Button onClick={publish} disabled={busy}>
             {busy ? (progress !== null ? `Nahrávam… ${Math.round(progress * 100)} %` : 'Ukladám…') : 'Zverejniť'}
@@ -182,11 +206,12 @@ export default function NewsPage() {
           <div className="space-y-2 p-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
               {newIds.has(n.id) && <span className="rounded bg-[var(--lime)] px-1.5 py-0.5 font-extrabold text-[#0d1718]">NOVÉ</span>}
+              {n.coachesOnly && <span className="rounded bg-club-100 px-1.5 py-0.5 font-semibold text-club-800">PRE TRÉNEROV</span>}
               {!n.publishedAt && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">KONCEPT</span>}
               <span>{fmtDate(n.publishedAt ?? n.createdAt)}</span>
               {admin && n.publishedAt && (
                 <span>
-                  · videlo {n.viewsCount ?? 0} z {totalUsers} používateľov
+                  · videlo {n.viewsCount ?? 0} z {n.coachesOnly ? totalCoaches : totalUsers} {n.coachesOnly ? 'trénerov' : 'používateľov'}
                 </span>
               )}
             </div>

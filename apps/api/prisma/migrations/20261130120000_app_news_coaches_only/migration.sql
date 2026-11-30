@@ -1,0 +1,1 @@
+ALTER TABLE "AppNews" ADD COLUMN "coachesOnly" BOOLEAN NOT NULL DEFAULT false;

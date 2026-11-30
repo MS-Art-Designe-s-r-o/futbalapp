@@ -67,7 +67,7 @@ export class AppNewsController {
 
   @Post()
   @Roles('ADMIN')
-  create(@Body() body: { title: string; body?: string; videoUrl?: string }, @CurrentUser() user: AuthUser) {
+  create(@Body() body: { title: string; body?: string; videoUrl?: string; coachesOnly?: boolean }, @CurrentUser() user: AuthUser) {
     return this.news.create(body, user);
   }
 

@@ -7,6 +7,7 @@ import { ui } from '@/theme';
 interface NewsItem {
   id: string;
   title: string;
+  coachesOnly?: boolean;
   body: string | null;
   videoUrl: string | null;
   hasVideo: boolean;
@@ -93,6 +94,7 @@ export default function NewsDetailScreen() {
         </Pressable>
       ) : null}
       {item.publishedAt ? <Text style={styles.date}>{fmtDate(item.publishedAt)}</Text> : null}
+      {item.coachesOnly ? <Text style={{ color: ui.lime, fontWeight: '800', marginBottom: 4 }}>PRE TRÉNEROV</Text> : null}
       <Text style={styles.title}>{item.title}</Text>
       {item.body ? <Text style={styles.body}>{item.body}</Text> : null}
     </ScrollView>

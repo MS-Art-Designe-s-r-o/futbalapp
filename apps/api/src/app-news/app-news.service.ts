@@ -8,6 +8,11 @@ import type { AuthUser } from '../auth/current-user.decorator';
 import { resolveVideoMime, videosDir } from '../matches/video-storage';
 
 const isAdmin = (user: AuthUser) => user.roles.some((r) => r.role === 'ADMIN');
+const COACH_ROLES = ['COACH', 'GK_COACH'] as const;
+/** Novinky „len pre trénerov“ vidí tréner a admin. */
+const seesCoachNews = (user: AuthUser) => isAdmin(user) || user.roles.some((r) => (COACH_ROLES as readonly string[]).includes(r.role));
+/** Filter noviniek podľa publika používateľa (bežný člen nevidí novinky pre trénerov). */
+const audience = (user: AuthUser) => (seesCoachNews(user) ? {} : { coachesOnly: false });
 
 /** Novinky v aplikáciách/portáli: zverejňuje len admin, vidia ich všetci prihlásení členovia. */
 @Injectable()
@@ -27,14 +32,16 @@ export class AppNewsService {
   async list(user: AuthUser) {
     const admin = isAdmin(user);
     const rows = await this.prisma.appNews.findMany({
-      where: admin ? {} : { publishedAt: { not: null } },
+      where: admin ? {} : { publishedAt: { not: null }, ...audience(user) },
       orderBy: [{ publishedAt: { sort: 'desc', nulls: 'first' } }, { createdAt: 'desc' }],
       take: 100,
       include: { views: { where: { userId: user.id }, select: { id: true } }, _count: { select: { views: true } } },
     });
     const totalUsers = admin ? await this.prisma.user.count({ where: { isDemo: false } }) : 0;
+    const totalCoaches = admin ? await this.prisma.user.count({ where: { isDemo: false, roles: { some: { role: { in: [...COACH_ROLES] } } } } }) : 0;
     return {
       totalUsers,
+      totalCoaches,
       items: rows.map((n) => ({
         id: n.id,
         title: n.title,
@@ -45,6 +52,7 @@ export class AppNewsService {
         videoSize: n.videoSize,
         createdAt: n.createdAt,
         publishedAt: n.publishedAt,
+        coachesOnly: n.coachesOnly,
         seen: n.views.length > 0,
         ...(admin ? { viewsCount: n._count.views } : {}),
       })),
@@ -53,7 +61,7 @@ export class AppNewsService {
 
   async unseenCount(user: AuthUser): Promise<{ count: number }> {
     const count = await this.prisma.appNews.count({
-      where: { publishedAt: { not: null }, views: { none: { userId: user.id } } },
+      where: { publishedAt: { not: null }, ...audience(user), views: { none: { userId: user.id } } },
     });
     return { count };
   }
@@ -61,7 +69,7 @@ export class AppNewsService {
   /** Označí všetky zverejnené novinky ako videné (po otvorení Noviniek). */
   async markAllSeen(user: AuthUser) {
     const unseen = await this.prisma.appNews.findMany({
-      where: { publishedAt: { not: null }, views: { none: { userId: user.id } } },
+      where: { publishedAt: { not: null }, ...audience(user), views: { none: { userId: user.id } } },
       select: { id: true },
     });
     if (unseen.length) {
@@ -75,19 +83,19 @@ export class AppNewsService {
 
   /** Označí jednu novinku ako videnú (po otvorení jej detailu). */
   async markSeen(id: string, user: AuthUser) {
-    const news = await this.prisma.appNews.findUnique({ where: { id }, select: { id: true, publishedAt: true } });
-    if (!news || !news.publishedAt) throw new NotFoundException('Novinka neexistuje');
+    const news = await this.prisma.appNews.findUnique({ where: { id }, select: { id: true, publishedAt: true, coachesOnly: true } });
+    if (!news || !news.publishedAt || (news.coachesOnly && !seesCoachNews(user))) throw new NotFoundException('Novinka neexistuje');
     await this.prisma.appNewsView.createMany({ data: [{ newsId: id, userId: user.id }], skipDuplicates: true });
     return { marked: 1 };
   }
 
-  async create(input: { title: string; body?: string; videoUrl?: string }, user: AuthUser) {
+  async create(input: { title: string; body?: string; videoUrl?: string; coachesOnly?: boolean }, user: AuthUser) {
     const title = input.title?.trim();
     if (!title) throw new BadRequestException('Zadajte názov novinky');
     const videoUrl = input.videoUrl?.trim();
     if (videoUrl && !/^https?:\/\//i.test(videoUrl)) throw new BadRequestException('Odkaz na video musí začínať http:// alebo https://');
     return this.prisma.appNews.create({
-      data: { title: title.slice(0, 200), body: input.body?.trim().slice(0, 5000) || null, videoUrl: videoUrl || null, createdById: user.id },
+      data: { title: title.slice(0, 200), body: input.body?.trim().slice(0, 5000) || null, videoUrl: videoUrl || null, coachesOnly: input.coachesOnly === true, createdById: user.id },
       select: { id: true },
     });
   }
@@ -116,7 +124,7 @@ export class AppNewsService {
     }
   }
 
-  /** Zverejní novinku a (voliteľne) pošle push všetkým členom. */
+  /** Zverejní novinku a (voliteľne) pošle push všetkým členom (pri novinke pre trénerov len trénerom). */
   async publish(id: string, notify: boolean) {
     const news = await this.prisma.appNews.findUnique({ where: { id } });
     if (!news) throw new NotFoundException('Novinka neexistuje');
@@ -125,9 +133,12 @@ export class AppNewsService {
     let notified = 0;
     if (notify) {
       try {
-        const users = await this.prisma.user.findMany({ where: { isDemo: false }, select: { id: true } });
+        const users = await this.prisma.user.findMany({
+          where: { isDemo: false, ...(news.coachesOnly ? { roles: { some: { role: { in: [...COACH_ROLES] } } } } : {}) },
+          select: { id: true },
+        });
         const res = await this.push.notifyUsers(users.map((u) => u.id), {
-          title: 'Novinka v aplikácii FK KNV',
+          title: news.coachesOnly ? 'Novinka pre trénerov FK KNV' : 'Novinka v aplikácii FK KNV',
           body: news.title,
           data: { type: 'news', newsId: id },
         });

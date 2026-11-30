@@ -1360,6 +1360,8 @@ model AppNews {
   createdAt        DateTime  @default(now())
   /// null = koncept (vidí len admin)
   publishedAt      DateTime?
+  /// true = novinka len pre trénerov (COACH, GK_COACH) a admina; push dostanú len tréneri
+  coachesOnly      Boolean   @default(false)
 
   views            AppNewsView[]
 
