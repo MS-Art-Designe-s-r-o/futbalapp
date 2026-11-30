@@ -266,7 +266,7 @@ export default function EventsPage() {
         const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const gFrom = view === 'month' ? new Date(month.getFullYear(), month.getMonth(), 1) : new Date();
         const gTo = view === 'month' ? new Date(month.getFullYear(), month.getMonth() + 1, 0) : new Date(Date.now() + 30 * 86_400_000);
-        api<Greeting[]>(`/greetings/calendar?from=${ymd(gFrom)}&to=${ymd(gTo)}`).then(setGreetings).catch(() => setGreetings([]));
+        api<Greeting[]>(`/greetings/calendar?from=${ymd(gFrom)}&to=${ymd(gTo)}${teamFilter ? `&team=${teamFilter}` : ''}`).then(setGreetings).catch(() => setGreetings([]));
       }
       if (canManage(me)) {
         const from = new Date(month.getFullYear(), month.getMonth(), 1);

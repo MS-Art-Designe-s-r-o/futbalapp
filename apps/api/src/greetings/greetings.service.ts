@@ -145,7 +145,7 @@ export class GreetingsService {
    * Narodeniny a meniny pre kalendár (len krstné meno + druh + družstvo, bez veku):
    * vedenie vidí všetkých hráčov, ostatní len hráčov svojich družstiev (trénerské, vlastné, detí).
    */
-  async calendar(user: AuthUser, from: Date, to: Date): Promise<Array<{ date: string; kind: 'BIRTHDAY' | 'NAMEDAY'; firstName: string; teamName: string | null }>> {
+  async calendar(user: AuthUser, from: Date, to: Date, teamId?: string): Promise<Array<{ date: string; kind: 'BIRTHDAY' | 'NAMEDAY'; firstName: string; teamName: string | null }>> {
     const season = await this.prisma.season.findFirst({ where: { isActive: true } });
     const memberships = season
       ? await this.prisma.teamMembership.findMany({
@@ -176,8 +176,10 @@ export class GreetingsService {
     for (const m of members) {
       if (!m.birthDate) continue;
       const teams = teamsOf.get(m.id) ?? [];
-      const shown = visibleTeams ? teams.filter((t) => visibleTeams!.has(t.id)) : teams;
-      if (visibleTeams && shown.length === 0) continue;
+      let shown = visibleTeams ? teams.filter((t) => visibleTeams!.has(t.id)) : teams;
+      // zvolená skupina: len jej členovia
+      if (teamId) shown = shown.filter((t) => t.id === teamId);
+      if ((visibleTeams || teamId) && shown.length === 0) continue;
       const match = namedayFor(m.firstName);
       const first = m.firstName.trim().split(/\s+/)[0] ?? m.firstName;
       for (let i = 0; i < days; i++) {

@@ -81,6 +81,12 @@ describe('calendar (kalendár narodenín a meniny)', () => {
       { date: '2026-04-25', kind: 'NAMEDAY', firstName: 'Marek', teamName: 'U11' },
     ]);
   });
+  it('zvolená skupina: len jej členovia', async () => {
+    const { svc, user } = mk(true);
+    expect(await svc.calendar(user, day('2026-04-01'), day('2026-04-30'), 't2')).toEqual([
+      { date: '2026-04-16', kind: 'NAMEDAY', firstName: 'Dana', teamName: 'U15A' },
+    ]);
+  });
   it('tréner vidí len hráčov svojho družstva', async () => {
     const { svc, user } = mk(false);
     const r = await svc.calendar(user, day('2026-04-01'), day('2026-04-30'));
