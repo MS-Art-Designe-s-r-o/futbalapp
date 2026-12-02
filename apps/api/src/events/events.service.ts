@@ -303,7 +303,8 @@ export class EventsService {
         seasonId,
         teamId,
         leftAt: null,
-        member: { NOT: { user: { roles: { some: { role: { in: ['ADMIN', 'MANAGER', 'COACH', 'PARENT'] as never } } } } } },
+        // hráči projektu Podpor pohyb sa do dochádzky nezaraďujú
+        member: { supportMovement: false, NOT: { user: { roles: { some: { role: { in: ['ADMIN', 'MANAGER', 'COACH', 'PARENT'] as never } } } } } },
       },
     });
     if (memberships.length > 0) {
@@ -763,7 +764,7 @@ export class EventsService {
       include: {
         team: { include: { teamCategory: true } },
         attendances: {
-          include: { member: { select: { id: true, firstName: true, lastName: true, position: true, position2: true } } },
+          include: { member: { select: { id: true, firstName: true, lastName: true, position: true, position2: true, supportMovement: true } } },
         },
       },
     });
@@ -777,6 +778,8 @@ export class EventsService {
         (a) => a.status !== 'UNKNOWN' || active.has(`${event.seasonId}:${a.memberId}`),
       );
     }
+    // Podpor pohyb: nezapísaná dochádzka sa nezobrazuje (už zapísané stavy ostanú)
+    event.attendances = event.attendances.filter((a) => !(a.status === 'UNKNOWN' && a.member.supportMovement));
     return event;
   }
 
@@ -804,9 +807,9 @@ export class EventsService {
     const attendances = (
       await this.prisma.attendance.findMany({
         where: { eventId: { in: eventIds } },
-        include: { member: { select: { id: true, firstName: true, lastName: true, position: true, position2: true } } },
+        include: { member: { select: { id: true, firstName: true, lastName: true, position: true, position2: true, supportMovement: true } } },
       })
-    ).filter((a) => a.status !== 'UNKNOWN' || active.has(`${seasonOf.get(a.eventId)}:${a.memberId}`));
+    ).filter((a) => a.status !== 'UNKNOWN' || (!a.member.supportMovement && active.has(`${seasonOf.get(a.eventId)}:${a.memberId}`)));
     const byMember = new Map<string, { name: string; present: number; counted: number }>();
     for (const a of attendances) {
       const entry = byMember.get(a.memberId) ?? {
@@ -857,10 +860,10 @@ export class EventsService {
       eventIds.length
         ? await this.prisma.attendance.findMany({
             where: { eventId: { in: eventIds } },
-            include: { member: { select: { id: true, firstName: true, lastName: true, position: true, position2: true } } },
+            include: { member: { select: { id: true, firstName: true, lastName: true, position: true, position2: true, supportMovement: true } } },
           })
         : []
-    ).filter((a) => a.status !== 'UNKNOWN' || active.has(`${seasonOf.get(a.eventId)}:${a.memberId}`));
+    ).filter((a) => a.status !== 'UNKNOWN' || (!a.member.supportMovement && active.has(`${seasonOf.get(a.eventId)}:${a.memberId}`)));
 
     const STATUSES = ['PRESENT', 'ABSENT', 'EXCUSED', 'INJURED', 'SICK'] as const;
     const members = new Map<

@@ -121,6 +121,8 @@ export const createMemberSchema = z.object({
   healthNotes: z.string().max(2000).optional(),
   /// sociálny prípad — hráčovi sa nevytvára poplatok (len vedúci)
   socialCase: z.boolean().optional(),
+  /// hráč projektu Podpor pohyb — mimo dochádzky skupiny (len vedúci)
+  supportMovement: z.boolean().optional(),
   /// brankár (doplnková funkcia hráča)
   isGoalkeeper: z.boolean().optional(),
   /// postavenie hráča (prázdne = nezadané)

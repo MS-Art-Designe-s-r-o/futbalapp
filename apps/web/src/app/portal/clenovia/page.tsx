@@ -25,6 +25,7 @@ interface MemberRow {
   healthNotes?: string | null;
   photoUrl?: string | null;
   socialCase?: boolean;
+  supportMovement?: boolean;
   isGoalkeeper?: boolean;
   position?: string | null;
   position2?: string | null;
@@ -118,6 +119,7 @@ function memberFunctions(m: MemberRow): string[] {
   const labels = roles.map((r) => ROLE_LABELS[r] ?? r);
   if (labels.length === 0 && m.memberships.length > 0) labels.push('Hráč');
   if (m.isGoalkeeper) labels.push('Brankár');
+  if (m.supportMovement) labels.push('Podpor pohyb');
   return labels.length ? labels : ['—'];
 }
 
@@ -699,6 +701,7 @@ function MemberModal({
     member?.registrationValidUntil?.slice(0, 10) ?? '',
   );
   const [socialCase, setSocialCase] = useState(member?.socialCase ?? false);
+  const [supportMovement, setSupportMovement] = useState(member?.supportMovement ?? false);
   const [isGoalkeeper, setIsGoalkeeper] = useState(member?.isGoalkeeper ?? false);
   const [position, setPosition] = useState(member?.position ?? '');
   const [position2, setPosition2] = useState(member?.position2 ?? '');
@@ -837,6 +840,7 @@ function MemberModal({
       registrationNumber: registrationNumber || undefined,
       registrationValidUntil: registrationValidUntil || undefined,
       socialCase,
+      supportMovement,
       isGoalkeeper,
       position: position || null,
       position2: position2 || null,
@@ -1312,6 +1316,17 @@ function MemberModal({
             <span>
               Sociálny prípad
               <span className="block text-xs text-gray-500">Hráčovi sa nebude vytvárať členský poplatok.</span>
+            </span>
+          </label>
+        )}
+
+        {/* Projekt Podpor pohyb — len vedúci klubu */}
+        {staff && (
+          <label className="flex items-start gap-2 rounded-md bg-club-50 p-3 text-sm text-gray-700">
+            <input type="checkbox" checked={supportMovement} onChange={(e) => setSupportMovement(e.target.checked)} className="mt-0.5" />
+            <span>
+              Hráč projektu Podpor pohyb
+              <span className="block text-xs text-gray-500">Hráč sa nebude zobrazovať v dochádzke skupiny. Ostáva členom klubu aj skupiny.</span>
             </span>
           </label>
         )}

@@ -238,3 +238,25 @@ describe('upozornenia na zmenu a zrušenie udalosti', () => {
     expect(opts.series).toHaveLength(2);
   });
 });
+
+describe('Podpor pohyb mimo dochádzky', () => {
+  it('prepareAttendance nezaradí hráčov projektu Podpor pohyb', async () => {
+    const { service, prisma } = make();
+    await (service as unknown as { prepareAttendance(e: string, t: string, s: string): Promise<void> }).prepareAttendance('e1', 't1', 's1');
+    expect(prisma.teamMembership.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ member: expect.objectContaining({ supportMovement: false }) }) }),
+    );
+  });
+  it('v dochádzke sa nezobrazí nezapísaný hráč Podpor pohyb, zapísaný stav ostane', async () => {
+    const { service, prisma } = make();
+    const att = (id: string, status: string, sp: boolean) => ({ memberId: id, status, member: { id, firstName: id, lastName: 'X', position: null, position2: null, supportMovement: sp } });
+    (prisma.event.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: 'e1',
+      teamId: null,
+      seasonId: 's1',
+      attendances: [att('a', 'UNKNOWN', true), att('b', 'UNKNOWN', false), att('c', 'PRESENT', true)],
+    });
+    const res = (await service.attendance('e1', admin)) as { attendances: Array<{ memberId: string }> };
+    expect(res.attendances.map((a) => a.memberId)).toEqual(['b', 'c']);
+  });
+});
