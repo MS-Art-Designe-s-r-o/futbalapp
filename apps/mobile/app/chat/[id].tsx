@@ -76,6 +76,20 @@ export default function ChatScreen() {
   const [meId, setMeId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
+  // oznamy (družstva, celoklubové, hromadný e-mail) sa zobrazujú od najnovších (hore); chat od najstarších
+  const [newestFirst, setNewestFirst] = useState(false);
+  useEffect(() => {
+    api<Array<{ id: string; kind: string }>>('/chat/channels')
+      .then((list) => setNewestFirst(['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL'].includes(list.find((c) => c.id === id)?.kind ?? '')))
+      .catch(() => undefined);
+  }, [id]);
+  const newestFirstRef = useRef(false);
+  newestFirstRef.current = newestFirst;
+  // keď sa zistí, že ide o oznamy, skoč na začiatok (najnovšie hore)
+  useEffect(() => {
+    if (newestFirst) listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [newestFirst]);
+  const shown = newestFirst ? [...messages].reverse() : messages;
   // posun na koniec: po prvom načítaní bez animácie, potom len ak je používateľ pri konci (alebo sám odoslal)
   const atBottom = useRef(true);
   const pendingInitial = useRef(true);
@@ -86,7 +100,7 @@ export default function ChatScreen() {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
       setKbOpen(true);
       // po otvorení klávesnice zobraz posledné správy nad poľom na písanie
-      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 120);
+      if (!newestFirstRef.current) setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 120);
     });
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKbOpen(false));
     return () => {
@@ -100,6 +114,14 @@ export default function ChatScreen() {
     atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 80;
   }
   function onContentSizeChange() {
+    if (newestFirst) {
+      // najnovšie hore: po načítaní a po novej správe na začiatok zoznamu
+      if (pendingInitial.current || forceScroll.current) {
+        listRef.current?.scrollToOffset({ offset: 0, animated: !pendingInitial.current });
+        forceScroll.current = false;
+      }
+      return;
+    }
     if (pendingInitial.current) {
       listRef.current?.scrollToEnd({ animated: false });
     } else if (forceScroll.current || atBottom.current) {
@@ -256,7 +278,7 @@ export default function ChatScreen() {
       {error && <Text style={styles.error}>{error}</Text>}
       <FlatList
         ref={listRef}
-        data={messages}
+        data={shown}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ padding: 16 }}
         keyboardShouldPersistTaps="handled"

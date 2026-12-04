@@ -199,9 +199,13 @@ export default function ChatPage() {
     };
   }, [loadMessages, activeId, appendMessage, reloadChannels]);
 
+  // oznamy (družstva, celoklubové, hromadný e-mail) sa zobrazujú od najnovších (hore); chat od najstarších (dole najnovšie)
+  const newestFirst = ['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL'].includes(channels.find((c) => c.id === activeId)?.kind ?? '');
+  const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length]);
+    if (newestFirst) listRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    else bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length, newestFirst, activeId]);
 
   // textarea sa podľa obsahu zväčšuje (max ~8 riadkov, potom scrolluje)
   useEffect(() => {
@@ -348,8 +352,8 @@ export default function ChatPage() {
               </span>
             )}
           </h2>
-          <div className="flex-1 space-y-3 overflow-y-auto p-4">
-            {messages.map((message) => (
+          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4">
+            {(newestFirst ? [...messages].reverse() : messages).map((message) => (
               <div key={message.id} className="rounded-lg border border-club-100 bg-club-50 p-3">
                 <p className="text-xs font-semibold text-club-800">
                   {message.sender.firstName} {message.sender.lastName}
