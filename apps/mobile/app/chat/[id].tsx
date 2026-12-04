@@ -76,11 +76,11 @@ export default function ChatScreen() {
   const [meId, setMeId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
-  // oznamy (družstva, celoklubové, hromadný e-mail) sa zobrazujú od najnovších (hore); chat od najstarších
+  // oznamy a Všeobecné sa zobrazujú od najnovších (hore); ostatné kanály od najstarších
   const [newestFirst, setNewestFirst] = useState(false);
   useEffect(() => {
     api<Array<{ id: string; kind: string }>>('/chat/channels')
-      .then((list) => setNewestFirst(['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL'].includes(list.find((c) => c.id === id)?.kind ?? '')))
+      .then((list) => setNewestFirst(['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL', 'TEAM_GENERAL'].includes(list.find((c) => c.id === id)?.kind ?? '')))
       .catch(() => undefined);
   }, [id]);
   const newestFirstRef = useRef(false);

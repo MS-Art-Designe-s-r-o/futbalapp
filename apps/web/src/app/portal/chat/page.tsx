@@ -199,8 +199,8 @@ export default function ChatPage() {
     };
   }, [loadMessages, activeId, appendMessage, reloadChannels]);
 
-  // oznamy (družstva, celoklubové, hromadný e-mail) sa zobrazujú od najnovších (hore); chat od najstarších (dole najnovšie)
-  const newestFirst = ['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL'].includes(channels.find((c) => c.id === activeId)?.kind ?? '');
+  // oznamy a Všeobecné sa zobrazujú od najnovších (hore); ostatné kanály od najstarších (dole najnovšie)
+  const newestFirst = ['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL', 'TEAM_GENERAL'].includes(channels.find((c) => c.id === activeId)?.kind ?? '');
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (newestFirst) listRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
