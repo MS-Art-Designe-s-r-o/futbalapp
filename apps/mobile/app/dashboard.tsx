@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { eventTypeColor, formatEventDateSk, formatEventDateTimeSk, formatEventTimeSk } from '@fkknv/shared';
+import { eventTypeColor, formatEventDateSk, formatEventDateTimeSk, formatEventTimeSk, groupGreetingsByDay, todayIsoBratislava, type GreetingDay } from '@fkknv/shared';
 import { api, setToken } from '@/api';
 import { flush } from '@/offline';
 import { registerForPushNotifications } from '@/notifications';
@@ -53,10 +53,52 @@ const greetingText = (g: Greeting) =>
 const fmtGreetDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' });
 
+/** Karty dní s narodeninami a menami (posúvajú sa do strany); dnešná karta svieti. */
+function GreetingStrip({ days }: { days: GreetingDay[] }) {
+  const today = todayIsoBratislava();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gStrip} style={styles.gStripWrap}>
+      {days.map((d) => {
+        const isToday = d.date === today;
+        const dt = new Date(`${d.date}T00:00:00Z`);
+        const day = `${dt.getUTCDate()}.${dt.getUTCMonth() + 1}.`;
+        const weekday = dt.toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short' });
+        return (
+          <View key={d.date} style={[styles.gCard, isToday && styles.gCardToday]}>
+            <View style={[styles.gTop, isToday && styles.gTopToday]}>
+              <Text style={[styles.gDay, isToday && { color: ui.onLime }]}>{day}</Text>
+              <Text style={[styles.gWeekday, isToday && { color: ui.onLime }]}>{weekday.toUpperCase()}</Text>
+              {isToday && (
+                <View style={styles.gRibbon}>
+                  <Text style={styles.gRibbonText}>DNES</Text>
+                </View>
+              )}
+            </View>
+            {d.people.map((p) => (
+              <View key={`${p.kind}-${p.firstName}`} style={styles.gItem}>
+                <Text style={styles.gIcon}>{p.kind === 'BIRTHDAY' ? '🎂' : '🎉'}</Text>
+                <View style={{ flexShrink: 1 }}>
+                  <Text style={[styles.gName, { color: p.kind === 'BIRTHDAY' ? ui.lime : '#7fb0ff' }]} numberOfLines={1}>
+                    {p.firstName}
+                  </Text>
+                  <Text style={styles.gMeta}>
+                    {p.kind === 'BIRTHDAY' ? 'narodeniny' : 'meniny'}
+                    {p.teams.length ? ` · ${p.teams.join(', ')}` : ''}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 type Row =
   | { kind: 'header'; label: string; key: string }
   | { kind: 'event'; e: EventItem; key: string }
-  | { kind: 'greeting'; date: string; items: Greeting[]; key: string };
+  | { kind: 'greetings'; days: GreetingDay[]; key: string };
 type ViewMode = 'upcoming' | 'month';
 
 interface RegCard {
@@ -194,9 +236,7 @@ export default function DashboardScreen() {
   const rows: Row[] = [];
   if (greetings.length) {
     rows.push({ kind: 'header', label: 'Narodeniny a meniny', key: 'h-g' });
-    const byDate = new Map<string, Greeting[]>();
-    for (const g of greetings) byDate.set(g.date, [...(byDate.get(g.date) ?? []), g]);
-    for (const [date, items] of byDate) rows.push({ kind: 'greeting', date, items, key: `g-${date}` });
+    rows.push({ kind: 'greetings', days: groupGreetingsByDay(greetings), key: 'g-days' });
   }
   if (matches.length) {
     rows.push({ kind: 'header', label: 'Najbližšie zápasy', key: 'h-m' });
@@ -396,17 +436,7 @@ export default function DashboardScreen() {
           ListEmptyComponent={<Text style={styles.empty}>Žiadne udalosti pre dnešok a ďalej.</Text>}
           renderItem={({ item: row }) => {
             if (row.kind === 'header') return <Text style={styles.heading}>{row.label}</Text>;
-            if (row.kind === 'greeting')
-              return (
-                <View style={styles.greetRow}>
-                  <Text style={styles.greetDate}>{fmtGreetDate(row.date)}</Text>
-                  {row.items.map((g, i) => (
-                    <Text key={i} style={[styles.greetChip, g.kind === 'BIRTHDAY' ? styles.greetBirthday : styles.greetNameday]}>
-                      {greetingText(g)}
-                    </Text>
-                  ))}
-                </View>
-              );
+            if (row.kind === 'greetings') return <GreetingStrip days={row.days} />;
             return renderEventCard(row.e);
           }}
         />
@@ -657,6 +687,20 @@ const styles = StyleSheet.create({
   toggleTextActive: { color: ui.onAccent },
   heading: { fontSize: 18, fontWeight: '800', color: ui.ink, marginBottom: 12 },
   empty: { color: ui.muted, textAlign: 'center', marginTop: 24 },
+  gStripWrap: { marginHorizontal: -16, marginBottom: 6 },
+  gStrip: { paddingHorizontal: 16, gap: 10 },
+  gCard: { width: 190, backgroundColor: ui.panel, borderRadius: 12, borderWidth: 1, borderColor: ui.line, overflow: 'hidden', alignSelf: 'flex-start' },
+  gCardToday: { borderColor: ui.lime },
+  gTop: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: ui.panel2 },
+  gTopToday: { backgroundColor: ui.lime },
+  gDay: { color: ui.ink, fontSize: 26, fontWeight: '800' },
+  gWeekday: { color: ui.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  gRibbon: { marginLeft: 'auto', backgroundColor: '#0d1718', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 2 },
+  gRibbonText: { color: ui.lime, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
+  gItem: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: ui.line },
+  gIcon: { fontSize: 20 },
+  gName: { fontSize: 15, fontWeight: '800' },
+  gMeta: { color: ui.muted, fontSize: 12 },
   greetRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 6 },
   greetDate: { color: ui.muted, fontSize: 13, width: 78 },
   greetChip: { fontSize: 14, fontWeight: '700', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden', marginBottom: 4 },

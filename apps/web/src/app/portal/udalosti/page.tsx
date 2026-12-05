@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -11,6 +11,8 @@ import {
   defaultEventMinutes,
   formatEventDateTimeSk,
   formatEventTimeSk,
+  groupGreetingsByDay,
+  todayIsoBratislava,
   type SurfaceCode,
 } from '@fkknv/shared';
 import { categoryColor, eventTypeColor } from '@/lib/colors';
@@ -1337,31 +1339,66 @@ function MatchModal({
 }
 
 
-/** Najbližšie narodeniny a meniny (30 dní): len krstné meno + družstvo. */
+/** Najbližšie narodeniny a meniny (30 dní): karta pre každý deň, dnešná zvýraznená; len krstné meno + družstvo. */
 function GreetingsList({ greetings }: { greetings: Greeting[] }) {
+  const stripRef = useRef<HTMLDivElement>(null);
   if (greetings.length === 0) return null;
-  const byDate = new Map<string, Greeting[]>();
-  for (const g of greetings) byDate.set(g.date, [...(byDate.get(g.date) ?? []), g]);
-  const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric' });
+  const days = groupGreetingsByDay(greetings);
+  const today = todayIsoBratislava();
+  const parts = (iso: string) => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    return {
+      day: `${d.getUTCDate()}.${d.getUTCMonth() + 1}.`,
+      weekday: d.toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short' }),
+    };
+  };
+  const scroll = (dir: number) => stripRef.current?.scrollBy({ left: dir * 440, behavior: 'smooth' });
   return (
     <section>
-      <h2 className="mb-2 font-bold text-club-900">Narodeniny a meniny</h2>
-      <div className="space-y-1">
-        {[...byDate.entries()].map(([date, list]) => (
-          <div key={date} className="flex flex-wrap items-center gap-2 rounded-md border border-club-100 bg-white px-3 py-2 text-sm">
-            <span className="w-24 shrink-0 text-gray-500">{fmt(date)}</span>
-            {list.map((g, i) => (
-              <span
-                key={i}
-                className={`rounded px-2 py-0.5 font-semibold ${g.kind === 'BIRTHDAY' ? 'bg-pink-100 text-pink-900' : 'bg-yellow-100 text-yellow-900'}`}
-                title={g.teamName ?? undefined}
-              >
-                {greetingLabel(g)} {g.kind === 'BIRTHDAY' ? 'má narodeniny' : 'má meniny'}
-                {g.teamName ? ` · ${g.teamName}` : ''}
-              </span>
-            ))}
-          </div>
-        ))}
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-bold text-club-900">Narodeniny a meniny</h2>
+        <div className="flex gap-1">
+          <button type="button" onClick={() => scroll(-1)} aria-label="Skôr" className="h-7 w-7 rounded border border-club-100 text-club-700 hover:bg-club-50">
+            ‹
+          </button>
+          <button type="button" onClick={() => scroll(1)} aria-label="Neskôr" className="h-7 w-7 rounded border border-club-100 text-club-700 hover:bg-club-50">
+            ›
+          </button>
+        </div>
+      </div>
+      <div ref={stripRef} className="flex snap-x gap-3 overflow-x-auto pb-2">
+        {days.map((d) => {
+          const isToday = d.date === today;
+          const p = parts(d.date);
+          return (
+            <div
+              key={d.date}
+              className={`w-52 shrink-0 snap-start overflow-hidden rounded-xl border bg-white ${isToday ? 'border-[var(--lime)] shadow-[0_0_24px_#c8f56744]' : 'border-club-100'}`}
+            >
+              <div className={`flex items-baseline gap-2 px-3.5 py-2.5 ${isToday ? 'bg-[var(--lime)] text-[#0d1718]' : 'bg-club-50'}`}>
+                <b className="text-3xl font-bold leading-none tabular-nums">{p.day}</b>
+                <span className="text-xs uppercase tracking-wider opacity-70">{p.weekday}</span>
+                {isToday && <span className="ml-auto rounded bg-[#0d1718] px-2 py-0.5 text-xs font-bold tracking-widest text-[var(--lime)]">DNES</span>}
+              </div>
+              <ul className="divide-y divide-club-100">
+                {d.people.map((person) => (
+                  <li key={`${person.kind}-${person.firstName}`} className="flex items-center gap-2.5 px-3.5 py-2">
+                    <span className="text-xl" aria-hidden>
+                      {person.kind === 'BIRTHDAY' ? '🎂' : '🎉'}
+                    </span>
+                    <span className="min-w-0 leading-tight">
+                      <b className={`block truncate ${person.kind === 'BIRTHDAY' ? 'text-[var(--lime)]' : 'text-club-700'}`}>{person.firstName}</b>
+                      <small className="block text-xs text-gray-500">
+                        {person.kind === 'BIRTHDAY' ? 'narodeniny' : 'meniny'}
+                        {person.teams.length > 0 ? ` · ${person.teams.join(', ')}` : ''}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
