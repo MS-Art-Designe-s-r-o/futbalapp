@@ -16,7 +16,8 @@ import { EventNotifyService } from './event-notify.service';
 import { diffEvent } from './event-notify-format';
 import { bySlovakName } from '../members/members.service';
 import { resolveParticipantClubs } from './tournament-clubs';
-import { canManageTeam, coachBlockedFromTeam, coachTeamIds, isDemoScope, isGkCoach, isStaff } from '../auth/scope';
+import { canManageTeam, coachTeamIds, isCoach, isDemoScope, isGkCoach, isStaff } from '../auth/scope';
+import { canManageGoalkeepers } from '../auth/gk-scope';
 import type { AuthUser } from '../auth/current-user.decorator';
 
 /** Tréning iného družstva na rovnakej ploche v rovnakom čase. */
@@ -114,8 +115,8 @@ export class EventsService {
    */
   async listForCoach(params: { teamId?: string; from?: Date; to?: Date; type?: string }, user: AuthUser) {
     let coachIds = coachTeamIds(user);
-    // tréner brankárov vidí tréningy všetkých skupín Brankári (bez ohľadu na zaškrtnuté skupiny)
-    if (isGkCoach(user)) {
+    // tréner brankárov aj tréner bežného družstva vidia tréningy všetkých skupín Brankári (bez ohľadu na zaškrtnuté skupiny)
+    if (await canManageGoalkeepers(this.prisma, user)) {
       const gk = await this.prisma.team.findMany({ where: { isGoalkeeperGroup: true, isDemo: false }, select: { id: true } });
       coachIds = [...new Set([...coachIds, ...gk.map((t) => t.id)])];
     }
@@ -326,9 +327,11 @@ export class EventsService {
    */
   async canManage(user: AuthUser, teamId: string | null | undefined): Promise<boolean> {
     if (canManageTeam(user, teamId)) return true;
-    if (!teamId || !isGkCoach(user)) return false;
+    if (!teamId || (!isGkCoach(user) && !isCoach(user))) return false;
     const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { isGoalkeeperGroup: true } });
-    return !!team?.isGoalkeeperGroup;
+    // skupiny Brankári: tréner brankárov a tréner bežného družstva; bežné družstvá cudzieho trénera: nikto (ani tréner brankárov)
+    if (!team?.isGoalkeeperGroup) return false;
+    return canManageGoalkeepers(this.prisma, user);
   }
 
   /** Úprava/zmazanie udalosti: družstvová → tréner družstva; rodičovské združenie → tréner všetkých cieľových družstiev; celoklubové → vedenie. */
@@ -786,7 +789,7 @@ export class EventsService {
   async markAttendance(eventId: string, input: MarkAttendanceInput, user: AuthUser) {
     const event = await this.prisma.event.findUnique({ where: { id: eventId }, select: { teamId: true } });
     if (!event) throw new NotFoundException('Udalosť neexistuje');
-    if (coachBlockedFromTeam(user, event.teamId)) throw new ForbiddenException('Dochádzku môžete zapisovať len svojmu družstvu');
+    if (!(await this.canManage(user, event.teamId))) throw new ForbiddenException('Dochádzku môžete zapisovať len svojmu družstvu');
     return this.prisma.attendance.upsert({
       where: { eventId_memberId: { eventId, memberId: input.memberId } },
       create: { eventId, memberId: input.memberId, status: input.status, markedById: user.id, markedAt: new Date() },

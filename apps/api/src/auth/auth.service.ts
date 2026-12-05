@@ -54,7 +54,9 @@ export class AuthService {
     }));
     // Tréner brankárov spravuje brankárske tréningy ktorejkoľvek skupiny Brankári (bez zaškrtnutých skupín):
     // aplikácie dostanú trénerský scope na všetky skupiny Brankári (demo konto len demo skupiny).
-    if (user.roles.some((r) => r.role === 'GK_COACH')) {
+    // (aj tréner bežného družstva smie upravovať brankárske tréningy a brankárov)
+    const regularCoach = user.roles.some((r) => r.role === 'COACH' && r.team && !r.team.isGoalkeeperGroup);
+    if (user.roles.some((r) => r.role === 'GK_COACH') || regularCoach) {
       const have = new Set(roles.filter((r) => r.role === 'COACH' && r.team).map((r) => r.team!.id));
       const gkTeams = await this.prisma.team.findMany({
         where: { isGoalkeeperGroup: true, isDemo: user.isDemo },

@@ -18,6 +18,7 @@ import { parseRosterXlsx, type RosterRow } from './roster-import';
 import type { Member as MemberRecord } from '@prisma/client';
 import type { AuthUser } from '../auth/current-user.decorator';
 import { coachTeamIds, isStaff } from '../auth/scope';
+import { canManageGoalkeepers, goalkeeperWhere } from '../auth/gk-scope';
 
 /** Pravidlo zaradenia do kategórie + predvolené družstvo (pre import). */
 interface AssignRule {
@@ -113,6 +114,7 @@ export class MembersService {
     status?: string;
     role?: string; // filter podľa funkcie: PLAYER | PARENT | COACH | MANAGER | ADMIN
     hideInactive?: boolean; // skryť neaktívnych (ponechá ACTIVE + GUEST)
+    includeGoalkeepers?: boolean; // tréner vidí okrem svojich družstiev aj všetkých hráčov-brankárov
     isDemo?: boolean; // demo konto vidí len demo členov; ostatní len ostrých
   }) {
     const and: Array<Record<string, unknown>> = [{ isDemo: params.isDemo ?? false }];
@@ -136,6 +138,8 @@ export class MembersService {
           { memberships: { some: teamFilter } }, // hráč v družstve
           // tréner družstva (scope na konte)
           { user: { roles: { some: { role: 'COACH' as never, team: teamConstraint } } } },
+          // hráči-brankári (len keď tréner nefiltruje konkrétne družstvo/kategóriu)
+          ...(params.includeGoalkeepers && params.teamIds && !params.teamId && !params.categoryCode ? goalkeeperWhere.OR : []),
           // rodič dieťaťa, ktoré je v družstve
           { user: { guardianOf: { some: { member: { memberships: { some: teamFilter } } } } } },
         ],
@@ -576,8 +580,8 @@ export class MembersService {
   async coachUpdate(id: string, input: CoachUpdateMemberInput, user: AuthUser) {
     const staff = isStaff(user);
     const own = coachTeamIds(user);
-    if (!staff && !(await this.memberInTeams(id, own))) {
-      throw new ForbiddenException('Hráč nie je vo vašom družstve');
+    if (!staff && !(await this.canCoachAccessMember(id, user))) {
+      throw new ForbiddenException('Hráč nie je vo vašom družstve ani nie je brankár');
     }
     const member = await this.prisma.member.findUnique({ where: { id }, select: { id: true, isDemo: true } });
     if (!member) throw new NotFoundException('Člen neexistuje');
@@ -640,6 +644,26 @@ export class MembersService {
   }
 
   /** Je člen v niektorom z uvedených družstiev v aktívnej sezóne? (scope trénera) */
+  /** Smie tréner pracovať s hráčmi-brankármi mimo svojich družstiev? (tréner brankárov, tréner bežného družstva) */
+  goalkeeperAccess(user: AuthUser): Promise<boolean> {
+    return canManageGoalkeepers(this.prisma, user);
+  }
+
+  /**
+   * Smie používateľ otvoriť/upraviť hráča? Vedenie všetkých; tréner hráčov svojich družstiev a navyše hráčov-brankárov
+   * (zaškrtnutý Brankár / postavenie GK). Tréner brankárov len brankárov — hráčov, ktorí nie sú brankári, nie.
+   */
+  async canCoachAccessMember(memberId: string, user: AuthUser): Promise<boolean> {
+    if (isStaff(user)) return true;
+    if (await this.memberInTeams(memberId, coachTeamIds(user))) return true;
+    if (!(await this.goalkeeperAccess(user))) return false;
+    const m = await this.prisma.member.findUnique({
+      where: { id: memberId },
+      select: { isGoalkeeper: true, position: true, position2: true },
+    });
+    return !!m && (m.isGoalkeeper === true || m.position === 'GK' || m.position2 === 'GK');
+  }
+
   async memberInTeams(memberId: string, teamIds: string[]): Promise<boolean> {
     if (teamIds.length === 0) return false;
     const count = await this.prisma.teamMembership.count({

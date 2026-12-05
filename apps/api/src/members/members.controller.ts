@@ -46,8 +46,10 @@ export class MembersController {
     @Query('hideInactive') hideInactive?: string,
   ) {
     // tréner vidí len hráčov svojich družstiev
-    const teamIds = isStaff(user) ? undefined : coachTeamIds(user);
+    const staff = isStaff(user);
+    const teamIds = staff ? undefined : coachTeamIds(user);
     const rows = await this.membersService.list({
+      includeGoalkeepers: !staff && (await this.membersService.goalkeeperAccess(user)),
       categoryCode,
       teamId,
       teamIds,
@@ -129,8 +131,8 @@ export class MembersController {
   @Get(':id')
   @Roles('ADMIN', 'MANAGER', 'COACH')
   async get(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    if (!isStaff(user) && !(await this.membersService.memberInTeams(id, coachTeamIds(user)))) {
-      throw new ForbiddenException('Hráč nie je vo vašom družstve');
+    if (!(await this.membersService.canCoachAccessMember(id, user))) {
+      throw new ForbiddenException('Hráč nie je vo vašom družstve ani nie je brankár');
     }
     const member = await this.membersService.get(id);
     // demo izolácia: demo konto vidí len demo členov a naopak
@@ -157,8 +159,8 @@ export class MembersController {
   @Get(':id/attendance')
   @Roles('ADMIN', 'MANAGER', 'COACH')
   async attendance(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    if (!isStaff(user) && !(await this.membersService.memberInTeams(id, coachTeamIds(user)))) {
-      throw new ForbiddenException('Hráč nie je vo vašom družstve');
+    if (!(await this.membersService.canCoachAccessMember(id, user))) {
+      throw new ForbiddenException('Hráč nie je vo vašom družstve ani nie je brankár');
     }
     const member = await this.membersService.get(id);
     if (member.isDemo !== user.isDemo) throw new ForbiddenException('Člen neexistuje');

@@ -7,7 +7,7 @@ const admin = { id: 'u1', roles: [{ role: 'ADMIN' }] } as never;
 function make() {
   const prisma = {
     season: { findFirst: vi.fn(async () => ({ id: 's1' })) },
-    team: { findUnique: vi.fn(async () => null) },
+    team: { findUnique: vi.fn(async () => null), findMany: vi.fn(async () => [{ id: 't1' }]) },
     pitch: { findUnique: vi.fn(async () => pitch) },
     teamMembership: { findMany: vi.fn(async () => []) },
     event: {

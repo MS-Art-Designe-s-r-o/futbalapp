@@ -102,7 +102,8 @@ export class EventsController {
 
   @Get('attendance-stats')
   @Roles('ADMIN', 'MANAGER', 'COACH', 'GK_COACH')
-  stats(@Query('team') teamId: string) {
+  async stats(@Query('team') teamId: string, @CurrentUser() user: AuthUser) {
+    if (!(await this.eventsService.canManage(user, teamId))) throw new ForbiddenException('Toto družstvo nemôžete zobraziť');
     return this.eventsService.teamAttendanceStats(teamId);
   }
 
