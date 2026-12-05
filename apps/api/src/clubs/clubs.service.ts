@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -40,6 +40,51 @@ export class ClubsService {
       }),
     ]);
     return { participants: participants.count, matches: matches.count };
+  }
+
+  /** Verejná adresa API (pre odkaz na nahraté logo, ktorý sa kopíruje do zápasov a turnajov). */
+  private publicApiUrl(): string {
+    return (process.env.PUBLIC_API_URL ?? 'https://api.fkknv.sk/api/v1').replace(/\/+$/, '');
+  }
+
+  /** Rozpozná formát obrázka podľa hlavičky súboru (nespoliehame sa na typ od klienta). */
+  private sniffImageType(b: Buffer): 'image/png' | 'image/jpeg' | 'image/webp' | null {
+    if (b.length > 12 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+    if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+    if (b.length > 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+    return null;
+  }
+
+  /**
+   * Nahrá logo klubu (zakladá klub podľa mena, ak ešte nie je v registri) a doplní ho do turnajov a zápasov, kde chýbalo.
+   * Klub, ktorý už logo má, smie prepísať len vedenie; tréner len dopĺňa chýbajúce.
+   */
+  async setLogo(name: string, file: { buffer: Buffer; size: number }, staff: boolean) {
+    const trimmed = name?.trim();
+    if (!trimmed) throw new BadRequestException('Chýba názov klubu');
+    if (!file?.buffer?.length) throw new BadRequestException('Chýba súbor s logom');
+    if (file.buffer.length > 1_500_000) throw new BadRequestException('Logo je príliš veľké (max 1,5 MB)');
+    const mimeType = this.sniffImageType(file.buffer);
+    if (!mimeType) throw new BadRequestException('Logo musí byť obrázok PNG, JPG alebo WebP');
+
+    let club = await this.prisma.club.findFirst({ where: { name: { equals: trimmed, mode: 'insensitive' } } });
+    if (club?.logoUrl && !staff) throw new ForbiddenException('Tento klub už logo má; zmeniť ho môže len vedenie klubu');
+    if (!club) club = await this.prisma.club.create({ data: { name: trimmed } });
+
+    await this.prisma.clubLogo.upsert({
+      where: { clubId: club.id },
+      create: { clubId: club.id, mimeType, data: file.buffer },
+      update: { mimeType, data: file.buffer, updatedAt: new Date() },
+    });
+    const logoUrl = `${this.publicApiUrl()}/clubs/${club.id}/logo?v=${Date.now()}`;
+    const updated = await this.prisma.club.update({ where: { id: club.id }, data: { logoUrl } });
+    await this.fillMissingLogos(updated.name, logoUrl);
+    return updated;
+  }
+
+  /** Obrázok nahratého loga (na verejné servírovanie). */
+  getLogo(clubId: string) {
+    return this.prisma.clubLogo.findUnique({ where: { clubId }, select: { mimeType: true, data: true } });
   }
 
   async remove(id: string) {

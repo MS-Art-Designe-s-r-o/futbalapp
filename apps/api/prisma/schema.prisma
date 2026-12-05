@@ -1395,3 +1395,12 @@ model GreetingLog {
 
   @@unique([memberId, kind, year])
 }
+
+/// Logo klubu nahraté cez portál (kde ho Futbalnet nemá). Servíruje sa verejne z API cez neuhádnuteľné ID klubu;
+/// Club.logoUrl potom ukazuje sem.
+model ClubLogo {
+  clubId    String   @id
+  mimeType  String
+  data      Bytes
+  updatedAt DateTime @default(now())
+}

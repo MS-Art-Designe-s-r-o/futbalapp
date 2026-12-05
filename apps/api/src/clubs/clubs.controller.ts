@@ -1,6 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ClubsService } from './clubs.service';
 import { Roles } from '../auth/roles.decorator';
+import { Public } from '../auth/public.decorator';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
+import { isStaff } from '../auth/scope';
 
 @Controller('clubs')
 export class ClubsController {
@@ -16,6 +21,31 @@ export class ClubsController {
   @Roles('ADMIN', 'MANAGER', 'COACH')
   create(@Body() body: { name: string; logoUrl?: string; sportnetDomain?: string }) {
     return this.clubs.create(body);
+  }
+
+  /** Nahranie loga klubu (multipart: pole „file“ a „name“); klub sa podľa mena založí, ak ešte nie je v registri. */
+  @Post('logo')
+  @Roles('ADMIN', 'MANAGER', 'COACH')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 1_500_000, files: 1 } }))
+  uploadLogo(
+    @Body('name') name: string,
+    @CurrentUser() user: AuthUser,
+    @UploadedFile() file?: { buffer: Buffer; size: number },
+  ) {
+    if (!file?.buffer) throw new BadRequestException('Chýba súbor (pole "file")');
+    return this.clubs.setLogo(name, file, isStaff(user));
+  }
+
+  /** Verejné servírovanie nahratého loga (ako fotky: bez prihlásenia, <img> neposiela Authorization). */
+  @Public()
+  @Get(':id/logo')
+  async logo(@Param('id') id: string, @Res() res: Response) {
+    const logo = await this.clubs.getLogo(id);
+    if (!logo) throw new NotFoundException('Logo neexistuje');
+    res.setHeader('Content-Type', logo.mimeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.end(Buffer.from(logo.data));
   }
 
   @Delete(':id')
