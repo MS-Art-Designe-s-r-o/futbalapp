@@ -9,6 +9,7 @@ import { Button, Card, ErrorText, Modal, PlayerPos, inputCls, labelCls } from '@
 import { AddressLink } from '@/components/AddressLink';
 import { EventAdminActions } from '@/components/event-admin-actions';
 import { ClubPicker, type ClubOption } from '@/components/club-picker';
+import { ClubLogo, UploadLogoButton } from '@/components/club-logo';
 import { JerseyBadges, JerseyPicker, type JerseyColor } from '@/components/jersey';
 import { PitchPicker } from '@/components/pitch-picker';
 
@@ -532,14 +533,18 @@ export default function TournamentPage({ params }: { params: Promise<{ id: strin
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
                   <label className={labelCls}>Súper</label>
-                  <select value={opponent} onChange={(e) => setOpponent(e.target.value)} className={inputCls}>
-                    <option value="">— vyberte —</option>
-                    {participantNames.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
+                  <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-1">
+                    {t.participants.map((p) => (
+                      <div key={p.id} className={`flex items-center gap-1 rounded ${opponent === p.clubName ? 'bg-club-100' : 'hover:bg-club-50'}`}>
+                        <button type="button" onClick={() => setOpponent(p.clubName)} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-sm text-gray-700">
+                          <input type="radio" readOnly checked={opponent === p.clubName} />
+                          <ClubLogo src={p.logoUrl} />
+                          <span className="truncate">{p.clubName}</span>
+                        </button>
+                        {!p.logoUrl && <UploadLogoButton name={p.clubName} onUploaded={() => void load()} />}
+                      </div>
                     ))}
-                  </select>
+                  </div>
                 </div>
                 <div>
                   <label className={labelCls}>Poradie</label>

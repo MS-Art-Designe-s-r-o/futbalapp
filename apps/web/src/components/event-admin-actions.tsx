@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { addMinutesToHhmm } from '@fkknv/shared';
 import { api, ApiError } from '@/lib/api';
 import { TrainingIcon } from '@/components/training-icon';
+import { OpponentPicker } from '@/components/opponent-picker';
 import { TournamentInfoFields } from '@/components/pitch-picker';
 import { SurfaceOptions } from '@/components/surface-options';
 import { Button, ErrorText, Modal, inputCls, labelCls } from '@/components/ui';
@@ -70,7 +71,7 @@ export function EventAdminActions({
   const [tInfo, setTInfo] = useState(tournamentInfo?.info ?? '');
   const [tUrl, setTUrl] = useState(tournamentInfo?.url ?? '');
   const [opponentVal, setOpponentVal] = useState(opponent ?? '');
-  const [clubs, setClubs] = useState<Array<{ id: string; name: string }>>([]);
+  const [clubs, setClubs] = useState<Array<{ id: string; name: string; logoUrl?: string | null }>>([]);
   const [shared, setShared] = useState<{ message: string; conflicts: Array<{ teamName: string; title: string; startAt: string }> } | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
   const [allTeams, setAllTeams] = useState<Array<{ id: string; name: string; isGoalkeeperGroup?: boolean; teamCategory: { code: string } }>>([]);
@@ -90,7 +91,7 @@ export function EventAdminActions({
       api<typeof allTeams>('/seasons/teams?withGk=1').then(setAllTeams).catch(() => {});
     }
     if (moveOpen && opponent !== undefined && clubs.length === 0) {
-      api<Array<{ id: string; name: string }>>('/clubs').then(setClubs).catch(() => {});
+      api<Array<{ id: string; name: string; logoUrl?: string | null }>>('/clubs').then(setClubs).catch(() => {});
     }
   }, [moveOpen, venues.length, opponent, clubs.length, trainingTeam, allTeams.length]);
 
@@ -285,32 +286,7 @@ export function EventAdminActions({
           )}
           {opponent !== undefined && (
             <div>
-              <label className={labelCls}>Súper</label>
-              <input
-                value={opponentVal}
-                onChange={(e) => setOpponentVal(e.target.value)}
-                className={inputCls}
-                placeholder="Hľadať v registri klubov alebo napísať názov…"
-              />
-              {(() => {
-                const q = opponentVal.trim().toLowerCase();
-                const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-              const list = clubs.filter((c) => norm(c.name).includes(norm(q)) && c.name !== opponentVal);
-                return list.length > 0 ? (
-                  <div className="mt-1 max-h-56 overflow-y-auto rounded-md border border-gray-200 p-1">
-                    {list.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setOpponentVal(c.name)}
-                        className="block w-full rounded px-2 py-1 text-left text-sm text-gray-700 hover:bg-club-50"
-                      >
-                        {c.name}
-                      </button>
-                    ))}
-                  </div>
-                ) : null;
-              })()}
+              <OpponentPicker clubs={clubs} value={opponentVal} onChange={setOpponentVal} />
             </div>
           )}
           <div>

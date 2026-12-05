@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -69,6 +69,7 @@ export class ClubsService {
 
     let club = await this.prisma.club.findFirst({ where: { name: { equals: trimmed, mode: 'insensitive' } } });
     if (club?.logoUrl && !staff) throw new ForbiddenException('Tento klub už logo má; zmeniť ho môže len vedenie klubu');
+    const hadLogo = !!club?.logoUrl;
     if (!club) club = await this.prisma.club.create({ data: { name: trimmed } });
 
     await this.prisma.clubLogo.upsert({
@@ -78,7 +79,50 @@ export class ClubsService {
     });
     const logoUrl = `${this.publicApiUrl()}/clubs/${club.id}/logo?v=${Date.now()}`;
     const updated = await this.prisma.club.update({ where: { id: club.id }, data: { logoUrl } });
-    await this.fillMissingLogos(updated.name, logoUrl);
+    // nové logo: doplní sa tam, kde chýbalo; pri zámene loga vedením sa prepíše aj v už vytvorených turnajoch a zápasoch
+    if (hadLogo) await this.setCopies(updated.name, logoUrl);
+    else await this.fillMissingLogos(updated.name, logoUrl);
+    return updated;
+  }
+
+  /** Nastaví (alebo zruší — null) logo vo všetkých zápasoch a turnajoch s týmto klubom, aj keď tam už nejaké bolo. */
+  private async setCopies(clubName: string, logoUrl: string | null) {
+    await Promise.all([
+      this.prisma.tournamentParticipant.updateMany({ where: { clubName: { equals: clubName, mode: 'insensitive' } }, data: { logoUrl } }),
+      this.prisma.match.updateMany({ where: { opponent: { equals: clubName, mode: 'insensitive' } }, data: { opponentLogo: logoUrl } }),
+    ]);
+  }
+
+  /** Odstránenie loga klubu (aj z už vytvorených zápasov a turnajov) — len vedenie. */
+  async removeLogo(id: string) {
+    const club = await this.prisma.club.findUnique({ where: { id } });
+    if (!club) throw new NotFoundException('Klub neexistuje');
+    await this.prisma.clubLogo.deleteMany({ where: { clubId: id } });
+    const updated = await this.prisma.club.update({ where: { id }, data: { logoUrl: null } });
+    await this.setCopies(club.name, null);
+    return updated;
+  }
+
+  /**
+   * Premenovanie klubu: názov sa zmení v registri aj v už vytvorených zápasoch (súper), turnajoch (účastník)
+   * a v názvoch udalostí, ktoré ho obsahujú (napr. „U11 vs Starý názov“). Názov musí byť unikátny.
+   */
+  async rename(id: string, newName: string) {
+    const name = newName?.trim();
+    if (!name) throw new BadRequestException('Zadajte názov klubu');
+    if (name.length > 120) throw new BadRequestException('Názov klubu je príliš dlhý');
+    const club = await this.prisma.club.findUnique({ where: { id } });
+    if (!club) throw new NotFoundException('Klub neexistuje');
+    if (club.name === name) return club;
+    const clash = await this.prisma.club.findFirst({ where: { id: { not: id }, name: { equals: name, mode: 'insensitive' } } });
+    if (clash) throw new ConflictException('Klub s týmto názvom už existuje');
+    const old = club.name;
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.club.update({ where: { id }, data: { name } }),
+      this.prisma.tournamentParticipant.updateMany({ where: { clubName: { equals: old, mode: 'insensitive' } }, data: { clubName: name } }),
+      this.prisma.match.updateMany({ where: { opponent: { equals: old, mode: 'insensitive' } }, data: { opponent: name } }),
+    ]);
+    await this.prisma.$executeRaw`UPDATE "Event" e SET "title" = replace(e."title", ${old}, ${name}) FROM "Match" m WHERE m."eventId" = e."id" AND m."opponent" = ${name} AND e."title" LIKE '%' || ${old} || '%'`;
     return updated;
   }
 
@@ -88,6 +132,7 @@ export class ClubsService {
   }
 
   async remove(id: string) {
+    await this.prisma.clubLogo.deleteMany({ where: { clubId: id } });
     await this.prisma.club.delete({ where: { id } });
     return { deleted: true };
   }

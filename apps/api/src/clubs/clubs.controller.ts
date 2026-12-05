@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ClubsService } from './clubs.service';
@@ -46,6 +46,20 @@ export class ClubsController {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.end(Buffer.from(logo.data));
+  }
+
+  /** Premenovanie klubu (aj v už vytvorených zápasoch a turnajoch) — vedenie. */
+  @Patch(':id')
+  @Roles('ADMIN', 'MANAGER')
+  rename(@Param('id') id: string, @Body() body: { name: string }) {
+    return this.clubs.rename(id, body?.name);
+  }
+
+  /** Odstránenie loga klubu — vedenie. */
+  @Delete(':id/logo')
+  @Roles('ADMIN', 'MANAGER')
+  removeLogo(@Param('id') id: string) {
+    return this.clubs.removeLogo(id);
   }
 
   @Delete(':id')

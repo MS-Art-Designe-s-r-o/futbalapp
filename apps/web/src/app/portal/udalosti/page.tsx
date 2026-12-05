@@ -18,6 +18,7 @@ import { api, ApiError } from '@/lib/api';
 import { canManage, canManageTeam, coachTeams, isStaff, useMe, type Me } from '@/lib/auth';
 import { Button, Card, ErrorText, Modal, inputCls, labelCls } from '@/components/ui';
 import { ClubPicker } from '@/components/club-picker';
+import { OpponentPicker } from '@/components/opponent-picker';
 import { MediaBadge } from '@/components/video-icon';
 import { ParentMeetingIcon, TrainingIcon, trainingLabel } from '@/components/training-icon';
 import { JerseyBadges, JerseyIcon, JerseyPicker, type JerseyColor } from '@/components/jersey';
@@ -1286,32 +1287,7 @@ function MatchModal({
           </>
         ) : (
           <div>
-            <label className={labelCls}>Súper</label>
-            <input
-              value={opponent}
-              onChange={(e) => setOpponent(e.target.value)}
-              className={inputCls}
-              placeholder="Hľadať v registri klubov alebo napísať názov…"
-            />
-            {(() => {
-              const q = opponent.trim().toLowerCase();
-              const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-              const list = clubs.filter((c) => norm(c.name).includes(norm(q)) && c.name !== opponent);
-              return list.length > 0 ? (
-                <div className="mt-1 max-h-56 overflow-y-auto rounded-md border border-gray-200 p-1">
-                  {list.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setOpponent(c.name)}
-                      className="block w-full rounded px-2 py-1 text-left text-sm text-gray-700 hover:bg-club-50"
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
-              ) : null;
-            })()}
+            <OpponentPicker clubs={clubs} value={opponent} onChange={setOpponent} />
             {type === 'FRIENDLY' && (
               <p className="mt-1 text-xs text-gray-500">
                 Priateľský zápas nie je súčasťou SFZ – synchronizácia s futbalnetom ho neovplyvní.

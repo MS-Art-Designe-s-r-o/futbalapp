@@ -70,3 +70,50 @@ describe('ClubsService.setLogo', () => {
     expect(prisma.clubLogo.upsert).toHaveBeenCalled();
   });
 });
+
+describe('ClubsService: správa klubov v Nastaveniach', () => {
+  function mk(over: Record<string, unknown> = {}) {
+    const prisma = {
+      club: {
+        findUnique: vi.fn(async () => ({ id: 'c1', name: 'FK Starý', logoUrl: 'https://x/old' })),
+        findFirst: vi.fn(async () => null),
+        update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 'c1', name: 'FK Starý', logoUrl: null, ...data })),
+        delete: vi.fn(async () => ({})),
+      },
+      clubLogo: { deleteMany: vi.fn(async () => ({ count: 1 })), upsert: vi.fn(async () => ({})) },
+      tournamentParticipant: { updateMany: vi.fn(async () => ({ count: 1 })) },
+      match: { updateMany: vi.fn(async () => ({ count: 2 })) },
+      $transaction: vi.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
+      $executeRaw: vi.fn(async () => 1),
+      ...over,
+    };
+    return { prisma, svc: new ClubsService(prisma as never) };
+  }
+  it('premenovanie zmení názov v registri, zápasoch, turnajoch aj v názvoch udalostí', async () => {
+    const { svc, prisma } = mk();
+    const c = await svc.rename('c1', '  FK Nový  ');
+    expect(c.name).toBe('FK Nový');
+    expect(prisma.match.updateMany).toHaveBeenCalledWith({ where: { opponent: { equals: 'FK Starý', mode: 'insensitive' } }, data: { opponent: 'FK Nový' } });
+    expect(prisma.tournamentParticipant.updateMany).toHaveBeenCalledWith({ where: { clubName: { equals: 'FK Starý', mode: 'insensitive' } }, data: { clubName: 'FK Nový' } });
+    expect(prisma.$executeRaw).toHaveBeenCalled();
+  });
+  it('premenovanie odmietne prázdny a už existujúci názov', async () => {
+    await expect(mk().svc.rename('c1', '   ')).rejects.toThrow('názov');
+    const { svc } = mk({ club: { findUnique: vi.fn(async () => ({ id: 'c1', name: 'FK Starý', logoUrl: null })), findFirst: vi.fn(async () => ({ id: 'c2', name: 'FK Nový' })) } });
+    await expect(svc.rename('c1', 'fk nový')).rejects.toThrow('už existuje');
+  });
+  it('odstránenie loga vymaže obrázok, logo klubu aj kópie v zápasoch a turnajoch', async () => {
+    const { svc, prisma } = mk();
+    await svc.removeLogo('c1');
+    expect(prisma.clubLogo.deleteMany).toHaveBeenCalledWith({ where: { clubId: 'c1' } });
+    expect(prisma.club.update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { logoUrl: null } });
+    expect(prisma.match.updateMany).toHaveBeenCalledWith({ where: { opponent: { equals: 'FK Starý', mode: 'insensitive' } }, data: { opponentLogo: null } });
+  });
+  it('zámena loga vedením prepíše aj kópie v zápasoch (nielen prázdne)', async () => {
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)]);
+    const { svc, prisma } = mk({ club: { findFirst: vi.fn(async () => ({ id: 'c1', name: 'FK Starý', logoUrl: 'https://x/old' })), update: vi.fn(async ({ data }: { data: { logoUrl: string } }) => ({ id: 'c1', name: 'FK Starý', logoUrl: data.logoUrl })) } });
+    await svc.setLogo('FK Starý', { buffer: png, size: png.length }, true);
+    const call = prisma.match.updateMany.mock.calls[0]![0] as { where: Record<string, unknown> };
+    expect(call.where).toEqual({ opponent: { equals: 'FK Starý', mode: 'insensitive' } }); // bez podmienky „iba prázdne“
+  });
+});
