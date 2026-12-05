@@ -16,25 +16,64 @@ export function ClubLogo({ src, size = 28 }: { src?: string | null; size?: numbe
   );
 }
 
+const MAX_BYTES = 1_500_000;
+const MAX_SIDE = 512;
+
+/** Odkaz do Google Obrázkov (google.sk, záložka Obrázky) na hľadanie loga klubu. */
+export function logoSearchUrl(name: string): string {
+  return `https://www.google.sk/search?tbm=isch&q=${encodeURIComponent(`${name.trim()} futbalový klub logo`)}`;
+}
+
 /**
- * Tlačidlo „+ Nahrať logo“ pre klub podľa mena (PNG/JPG/WebP do 1,5 MB). Klub sa podľa mena založí v registri,
- * logo sa doplní aj do už vytvorených zápasov a turnajov. Po úspechu zavolá onUploaded s adresou loga.
+ * Zmenší obrázok na max. 512 px (PNG), ak je väčší alebo nad limit veľkosti — vložené obrázky z Google Obrázkov
+ * bývajú veľké. Pri chybe (napr. nepodporovaný formát) vráti pôvodný súbor.
  */
-export function UploadLogoButton({ name, onUploaded, label = '+ Nahrať logo' }: { name: string; onUploaded: (logoUrl: string) => void; label?: string }) {
+async function shrinkImage(blob: Blob, name: string): Promise<File> {
+  const original = new File([blob], name, { type: blob.type || 'image/png' });
+  try {
+    const bmp = await createImageBitmap(blob);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && blob.size <= MAX_BYTES) return original;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bmp.width * scale));
+    canvas.height = Math.max(1, Math.round(bmp.height * scale));
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const out = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
+    return out ? new File([out], 'logo.png', { type: 'image/png' }) : original;
+  } catch {
+    return original;
+  }
+}
+
+/**
+ * Akcie pre logo klubu podľa mena: „Hľadať logo“ (Google Obrázky), „Vložiť zo schránky“ (obrázok skopírovaný
+ * pravým tlačidlom → Kopírovať obrázok) a „Nahrať logo“ zo súboru (PNG/JPG/WebP). Klub sa podľa mena založí
+ * v registri, logo sa doplní aj do už vytvorených zápasov a turnajov. Po úspechu zavolá onUploaded s adresou loga.
+ */
+export function UploadLogoButton({
+  name,
+  onUploaded,
+  label = '+ Nahrať logo',
+  search = true,
+  paste = true,
+}: {
+  name: string;
+  onUploaded: (logoUrl: string) => void;
+  label?: string;
+  search?: boolean;
+  paste?: boolean;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const btn = 'shrink-0 rounded border border-club-300 px-2 py-0.5 text-xs font-semibold text-club-700 hover:bg-club-50 disabled:opacity-50';
 
-  async function onFile(file: File | undefined) {
-    if (ref.current) ref.current.value = '';
-    if (!file || !name.trim()) return;
+  async function send(blob: Blob, fileName: string) {
     setError(null);
-    if (file.size > 1_500_000) {
-      setError('Logo je príliš veľké (max 1,5 MB).');
-      return;
-    }
     setBusy(true);
     try {
+      const file = await shrinkImage(blob, fileName);
+      if (file.size > MAX_BYTES) throw new Error('Logo je príliš veľké (max 1,5 MB).');
       const club = await apiUploadWithProgress<{ logoUrl: string | null }>('/clubs/logo', file, undefined, { name: name.trim() }).promise;
       if (club.logoUrl) onUploaded(club.logoUrl);
     } catch (e) {
@@ -44,18 +83,48 @@ export function UploadLogoButton({ name, onUploaded, label = '+ Nahrať logo' }:
     }
   }
 
+  async function onFile(file: File | undefined) {
+    if (ref.current) ref.current.value = '';
+    if (file && name.trim()) await send(file, file.name);
+  }
+
+  async function pasteFromClipboard() {
+    setError(null);
+    if (!navigator.clipboard?.read) {
+      setError('Prehliadač nepodporuje vloženie obrázka zo schránky. Použite „Nahrať logo“.');
+      return;
+    }
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((t) => t.startsWith('image/'));
+        if (type) {
+          await send(await item.getType(type), `logo.${type.split('/')[1] ?? 'png'}`);
+          return;
+        }
+      }
+      setError('V schránke nie je obrázok. V Google Obrázkoch kliknite pravým na logo a zvoľte „Kopírovať obrázok“.');
+    } catch {
+      setError('Prístup k schránke bol zamietnutý alebo v nej nie je obrázok.');
+    }
+  }
+
   return (
-    <span className="inline-flex shrink-0 items-center gap-2">
+    <span className="inline-flex shrink-0 flex-wrap items-center gap-1.5">
       <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
-      <button
-        type="button"
-        onClick={() => ref.current?.click()}
-        disabled={busy || !name.trim()}
-        className="rounded border border-club-300 px-2 py-0.5 text-xs font-semibold text-club-700 hover:bg-club-50 disabled:opacity-50"
-      >
-        {busy ? 'Nahrávam…' : label}
+      {search && name.trim() && (
+        <a href={logoSearchUrl(name)} target="_blank" rel="noopener noreferrer" className={btn}>
+          Hľadať logo ↗
+        </a>
+      )}
+      {paste && (
+        <button type="button" onClick={() => void pasteFromClipboard()} disabled={busy || !name.trim()} className={btn} title="Skopírujte logo (pravý klik → Kopírovať obrázok) a vložte ho sem">
+          {busy ? 'Nahrávam…' : 'Vložiť zo schránky'}
+        </button>
+      )}
+      <button type="button" onClick={() => ref.current?.click()} disabled={busy || !name.trim()} className={btn}>
+        {label}
       </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error && <span className="basis-full text-xs text-red-600">{error}</span>}
     </span>
   );
 }

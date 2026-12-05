@@ -162,7 +162,7 @@ export function ClubsSettingsCard({ onErr }: { onErr: (m: string | null) => void
                 >
                   Premenovať
                 </button>
-                <UploadLogoButton name={c.name} label={c.logoUrl ? 'Zmeniť logo' : '+ Nahrať logo'} onUploaded={() => void load()} />
+                <UploadLogoButton name={c.name} label={c.logoUrl ? 'Zmeniť logo' : '+ Nahrať logo'} search={!c.logoUrl} onUploaded={() => void load()} />
                 {c.logoUrl && (
                   <button type="button" className={btn} disabled={busy} onClick={() => removeLogo(c)}>
                     Odstrániť logo
