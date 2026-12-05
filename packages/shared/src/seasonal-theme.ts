@@ -16,7 +16,7 @@ export const THEME_LABELS_SK: Record<ThemeMode, string> = {
 };
 
 /** Témy, ktoré sú už hotové (ostatné pribudnú postupne; v automatike sa pre ne téma zatiaľ nezapne). */
-export const IMPLEMENTED_THEMES: readonly ThemeSeason[] = ['WINTER'];
+export const IMPLEMENTED_THEMES: readonly ThemeSeason[] = ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'];
 
 /** Sezóna podľa mesiaca v Bratislave: zima dec–feb, jar mar–máj, leto jún–aug, jeseň sep–nov. */
 export function themeSeasonForDate(date: Date = new Date()): ThemeSeason {

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, getToken, setToken } from '@/lib/api';
-import { SnowFall } from '@/components/season-effects';
+import { SeasonFall } from '@/components/season-effects';
 import { useSeason } from '@/lib/use-season';
 import { canManage, isGkCoachOnly, isStaff, useMe } from '@/lib/auth';
 
@@ -46,6 +46,8 @@ const navigation: Entry[] = [
   { kind: 'leaf', href: '/portal/pomoc', label: 'Pomoc', show: () => true },
   { kind: 'leaf', href: '/portal/video', label: 'Videá zo zápasov', show: ({ manage }) => manage },
 ];
+
+const SEASON_ICON = { WINTER: '❄', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' } as const;
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -121,7 +123,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="relative isolate min-h-screen bg-[var(--bg)]" data-season={season?.toLowerCase()}>
-      {season === 'WINTER' && <SnowFall />}
+      {season && <SeasonFall season={season} />}
       {/* pozadie ako na webe fkknv.sk (štadión) — stlmené, aby zostal obsah čitateľný */}
       <div
         aria-hidden
@@ -136,7 +138,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <a href={PUBLIC_SITE_URL} className="flex items-center gap-2 font-semibold" title="Verejný web klubu">
               <Image src="/logo.png" alt="FKKNV" width={24} height={38} className="h-8 w-auto" />
-              {season === 'WINTER' && <span aria-hidden>❄</span>}FKKNV portál
+              {season && <span aria-hidden>{SEASON_ICON[season]}</span>}FKKNV portál
             </a>
             <nav className="flex flex-wrap items-center gap-4 text-sm">
               {navigation.map((entry) => {

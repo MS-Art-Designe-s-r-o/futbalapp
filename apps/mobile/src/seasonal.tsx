@@ -46,9 +46,49 @@ interface FlakeSpec {
   delay: number;
   sway: number;
   opacity: number;
+  color: string;
+  width: number;
+  height: number;
+  radius: number;
+  rotate: string;
 }
 
-function Flake({ spec, height }: { spec: FlakeSpec; height: number }) {
+const PETALS = ['#ffd0e2', '#ffffff', '#ffb3d1', '#fff0f5'];
+const LEAVES = ['#e8731c', '#c4421a', '#f2a01f', '#a8561a', '#d9531e'];
+const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]!;
+
+/** Farby ľadového/jarného/letného/jesenného orámovania hlavičky aplikácie. */
+export const SEASON_HEADER_BORDER: Record<ThemeSeason, string> = {
+  WINTER: '#8fbfe8',
+  SPRING: '#5fbf7a',
+  SUMMER: '#ff9f7a',
+  AUTUMN: '#c9702e',
+};
+export const SEASON_ICON: Record<ThemeSeason, string> = { WINTER: '❄', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' };
+
+function makeSpec(season: ThemeSeason, width: number): FlakeSpec {
+  const base = {
+    x: Math.random() * width,
+    delay: Math.random() * 8000,
+    rotate: `${Math.floor(Math.random() * 360)}deg`,
+  };
+  if (season === 'SPRING') {
+    const s = 5 + Math.random() * 4;
+    return { ...base, size: s, width: s * 1.7, height: s, radius: s / 2, color: pick(PETALS), duration: 8000 + Math.random() * 7000, sway: 18 + Math.random() * 20, opacity: 0.55 + Math.random() * 0.4 };
+  }
+  if (season === 'AUTUMN') {
+    const s = 8 + Math.random() * 6;
+    return { ...base, size: s, width: s, height: s * 1.25, radius: s / 2, color: pick(LEAVES), duration: 8000 + Math.random() * 6000, sway: 20 + Math.random() * 24, opacity: 0.65 + Math.random() * 0.3 };
+  }
+  if (season === 'SUMMER') {
+    const s = 3 + Math.random() * 3;
+    return { ...base, size: s, width: s, height: s, radius: s / 2, color: '#ffe9a8', duration: 14000 + Math.random() * 10000, sway: 14 + Math.random() * 18, opacity: 0.4 + Math.random() * 0.5 };
+  }
+  const s = 2 + Math.random() * 3.2;
+  return { ...base, size: s, width: s, height: s, radius: s / 2, color: '#ffffff', duration: 9000 + Math.random() * 9000, sway: 10 + Math.random() * 16, opacity: 0.35 + Math.random() * 0.5 };
+}
+
+function Flake({ spec, height, rising }: { spec: FlakeSpec; height: number; rising: boolean }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: spec.duration, easing: Easing.linear, useNativeDriver: true }));
@@ -58,49 +98,43 @@ function Flake({ spec, height }: { spec: FlakeSpec; height: number }) {
       loop.stop();
     };
   }, [t, spec]);
-  const y = t.interpolate({ inputRange: [0, 1], outputRange: [-10, height + 10] });
+  const y = t.interpolate({ inputRange: [0, 1], outputRange: rising ? [height + 10, -10] : [-10, height + 10] });
   const x = t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, spec.sway, 0, -spec.sway, 0] });
+  const spin = t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', rising ? '0deg' : '300deg'] });
   return (
     <Animated.View
       style={{
         position: 'absolute',
         left: spec.x,
         top: 0,
-        width: spec.size,
-        height: spec.size,
-        borderRadius: spec.size / 2,
-        backgroundColor: '#ffffff',
+        width: spec.width,
+        height: spec.height,
+        borderRadius: spec.radius,
+        backgroundColor: spec.color,
         opacity: spec.opacity,
-        transform: [{ translateY: y }, { translateX: x }],
+        transform: [{ translateY: y }, { translateX: x }, { rotate: spec.rotate }, { rotate: spin }],
       }}
     />
   );
 }
 
-/** Jemný padajúci sneh (zimná téma) cez celú aplikáciu; nezasahuje do ťukania a pri vypnutých animáciách v systéme sa nezobrazí. */
-export function SnowOverlay() {
+/**
+ * Sezónny efekt cez celú aplikáciu (zima: sneh, jar: lupene, leto: svetlušky, jeseň: lístie); nezasahuje do ťukania
+ * a pri vypnutých animáciách v systéme sa nezobrazí.
+ */
+export function SeasonOverlay({ season }: { season: ThemeSeason }) {
   const { width, height } = Dimensions.get('window');
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => undefined);
   }, []);
-  const flakes = useMemo<FlakeSpec[]>(
-    () =>
-      Array.from({ length: 26 }, () => ({
-        x: Math.random() * width,
-        size: 2 + Math.random() * 3.2,
-        duration: 9000 + Math.random() * 9000,
-        delay: Math.random() * 8000,
-        sway: 10 + Math.random() * 16,
-        opacity: 0.35 + Math.random() * 0.5,
-      })),
-    [width],
-  );
+  const count = season === 'WINTER' ? 26 : season === 'SPRING' ? 18 : season === 'SUMMER' ? 16 : 14;
+  const flakes = useMemo<FlakeSpec[]>(() => Array.from({ length: count }, () => makeSpec(season, width)), [width, season, count]);
   if (reduce) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {flakes.map((f, i) => (
-        <Flake key={i} spec={f} height={height} />
+        <Flake key={`${season}${i}`} spec={f} height={height} rising={season === 'SUMMER'} />
       ))}
     </View>
   );

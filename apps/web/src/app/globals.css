@@ -171,3 +171,40 @@ a:hover > .fk-card, .fk-app .fk-card.fk-link:hover { border-color: var(--lime); 
   opacity: .85;
 }
 [data-season="winter"] a[title="Verejný web klubu"] span[aria-hidden] { margin-right: 6px; color: #cfeaff; }
+
+/* ===== Jar: kvitnúca jar ===== */
+[data-season="spring"] header {
+  background: linear-gradient(180deg, #12351f, #0c2415) !important;
+  border-bottom-color: #5fbf7a !important;
+}
+[data-season="spring"] header::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fff, #ffb3d1, #a8e68a, transparent);
+  opacity: .9;
+}
+[data-season="spring"] .fk-app, [data-season="spring"] { --lime: #a8e68a; }
+
+/* ===== Leto: letný večer ===== */
+[data-season="summer"] header {
+  background: linear-gradient(90deg, #a83a24, #8e2b62 55%, #27336e) !important;
+  border-bottom-color: #ff9f7a !important;
+}
+[data-season="summer"] { --lime: #ff9f7a; }
+
+/* ===== Jeseň: padajúce lístie ===== */
+[data-season="autumn"] header {
+  background: linear-gradient(180deg, #35190c, #241108) !important;
+  border-bottom-color: #c9702e !important;
+}
+[data-season="autumn"] header::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #ffd1a0, #ff9a3c, transparent);
+  opacity: .9;
+}
+[data-season="autumn"] { --lime: #ff9a3c; }

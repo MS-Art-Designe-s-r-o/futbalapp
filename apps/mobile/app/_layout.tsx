@@ -5,12 +5,12 @@ import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { ui } from '@/theme';
 import { applyUpdatesOnLaunch } from '@/updates';
-import { SnowOverlay, useSeason } from '@/seasonal';
+import { SEASON_HEADER_BORDER, SEASON_ICON, SeasonOverlay, useSeason } from '@/seasonal';
 
 export default function RootLayout() {
   const router = useRouter();
   const season = useSeason();
-  const winter = season === 'WINTER';
+  const mark = season ? `${SEASON_ICON[season]} ` : '';
 
   // pri štarte skontroluj a aplikuj OTA aktualizáciu (ak je dostupná)
   useEffect(() => {
@@ -37,15 +37,15 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack
         screenOptions={{
-          // zima: ľadové orámovanie hlavičky
-          headerStyle: { backgroundColor: ui.bar, ...(winter ? { borderBottomColor: '#8fbfe8', borderBottomWidth: 1 } : {}) },
+          // sezónne orámovanie hlavičky
+          headerStyle: { backgroundColor: ui.bar, ...(season ? { borderBottomColor: SEASON_HEADER_BORDER[season], borderBottomWidth: 1 } : {}) },
           headerTintColor: ui.ink,
           headerTitleStyle: { fontWeight: '800' },
           contentStyle: { backgroundColor: ui.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: winter ? '❄ FK KNV' : 'FK KNV' }} />
-        <Stack.Screen name="dashboard" options={{ title: winter ? '❄ Prehľad' : 'Prehľad' }} />
+        <Stack.Screen name="index" options={{ title: `${mark}FK KNV` }} />
+        <Stack.Screen name="dashboard" options={{ title: `${mark}Prehľad` }} />
         <Stack.Screen name="event/new" options={{ title: 'Nová udalosť' }} />
         <Stack.Screen name="event/[id]/attendance" options={{ title: 'Dochádzka' }} />
         <Stack.Screen name="statistics" options={{ title: 'Štatistiky' }} />
@@ -61,7 +61,7 @@ export default function RootLayout() {
         <Stack.Screen name="news/[id]" options={{ title: 'Novinka' }} />
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       </Stack>
-      {winter && <SnowOverlay />}
+      {season && <SeasonOverlay season={season} />}
     </View>
   );
 }
