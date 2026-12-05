@@ -10,9 +10,9 @@ export class ClubsService {
   }
 
   /** Vytvorí/aktualizuje klub podľa mena (idempotentne). */
-  create(input: { name: string; logoUrl?: string | null; sportnetDomain?: string | null }) {
+  async create(input: { name: string; logoUrl?: string | null; sportnetDomain?: string | null }) {
     const name = input.name.trim();
-    return this.prisma.club.upsert({
+    const club = await this.prisma.club.upsert({
       where: { name },
       create: { name, logoUrl: input.logoUrl ?? undefined, sportnetDomain: input.sportnetDomain ?? undefined },
       update: {
@@ -20,6 +20,26 @@ export class ClubsService {
         sportnetDomain: input.sportnetDomain ?? undefined,
       },
     });
+    if (club.logoUrl) await this.fillMissingLogos(club.name, club.logoUrl);
+    return club;
+  }
+
+  /**
+   * Logo sa pri pridaní klubu do turnaja/zápasu kopíruje do záznamu. Keď sa logo klubu doplní neskôr,
+   * doplní sa aj do už vytvorených turnajov a zápasov, kde chýbalo (existujúce loga sa neprepisujú).
+   */
+  async fillMissingLogos(clubName: string, logoUrl: string) {
+    const [participants, matches] = await Promise.all([
+      this.prisma.tournamentParticipant.updateMany({
+        where: { logoUrl: null, clubName: { equals: clubName, mode: 'insensitive' } },
+        data: { logoUrl },
+      }),
+      this.prisma.match.updateMany({
+        where: { opponentLogo: null, opponent: { equals: clubName, mode: 'insensitive' } },
+        data: { opponentLogo: logoUrl },
+      }),
+    ]);
+    return { participants: participants.count, matches: matches.count };
   }
 
   async remove(id: string) {
