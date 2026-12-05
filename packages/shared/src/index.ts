@@ -12,3 +12,4 @@ export * from './public-api';
 export * from './match-timer';
 export * from './lineup';
 export * from './greetings';
+export * from './seasonal-theme';

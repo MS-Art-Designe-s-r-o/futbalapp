@@ -156,3 +156,18 @@ a:hover > .fk-card, .fk-app .fk-card.fk-link:hover { border-color: var(--lime); 
 .fk-app .fk-row:hover { background: #17222b; }
 .fk-app .fk-row:hover .fk-row-name { color: var(--lime); }
 .fk-app .fk-grp { background: var(--panel); border: 1px solid var(--line); border-top-width: 4px; border-radius: 2px; padding: 16px; }
+
+/* ===== Sezónna téma: zima (zapína sa atribútom data-season="winter" na obale portálu) ===== */
+[data-season="winter"] header {
+  border-bottom-color: #8fbfe8 !important;
+  box-shadow: 0 1px 18px #a9dcff44;
+}
+[data-season="winter"] header::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #ffffff, #a9dcff, #ffffff, transparent);
+  opacity: .85;
+}
+[data-season="winter"] a[title="Verejný web klubu"] span[aria-hidden] { margin-right: 6px; color: #cfeaff; }

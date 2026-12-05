@@ -5,6 +5,7 @@ import { API_URL, api, getToken } from '@/lib/api';
 import { SURFACE_LABELS_SK, type SurfaceCode } from '@fkknv/shared';
 import { SurfaceOptions } from '@/components/surface-options';
 import { ClubsSettingsCard } from '@/components/clubs-settings';
+import { SeasonalThemeCard } from '@/components/seasonal-theme-settings';
 import { Button, Card, ErrorText, inputCls } from '@/components/ui';
 
 interface PitchRow {
@@ -220,6 +221,8 @@ export default function SettingsPage() {
       <PitchesCard onErr={setError} />
 
       <ClubsSettingsCard onErr={setError} />
+
+      <SeasonalThemeCard onErr={setError} />
 
       <Card className="space-y-3">
         <h2 className="font-semibold text-club-800">Zaradenie a kanály</h2>

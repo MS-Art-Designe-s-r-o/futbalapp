@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, getToken, setToken } from '@/lib/api';
+import { SnowFall } from '@/components/season-effects';
+import { useSeason } from '@/lib/use-season';
 import { canManage, isGkCoachOnly, isStaff, useMe } from '@/lib/auth';
 
 const PUBLIC_SITE_URL = 'https://fkknv.sk';
@@ -49,6 +51,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const router = useRouter();
   const pathname = usePathname();
   const { me } = useMe();
+  const season = useSeason(!!me);
   const [pendingRegs, setPendingRegs] = useState(0);
   const [unreadChat, setUnreadChat] = useState({ channels: 0, messages: 0 });
   const [unseenNews, setUnseenNews] = useState(0);
@@ -117,7 +120,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     active ? 'border-b-[3px] border-club-500 py-1 font-bold text-white' : 'py-1 text-club-200 hover:text-[var(--lime)]';
 
   return (
-    <div className="relative isolate min-h-screen bg-[var(--bg)]">
+    <div className="relative isolate min-h-screen bg-[var(--bg)]" data-season={season?.toLowerCase()}>
+      {season === 'WINTER' && <SnowFall />}
       {/* pozadie ako na webe fkknv.sk (štadión) — stlmené, aby zostal obsah čitateľný */}
       <div
         aria-hidden
@@ -132,7 +136,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <a href={PUBLIC_SITE_URL} className="flex items-center gap-2 font-semibold" title="Verejný web klubu">
               <Image src="/logo.png" alt="FKKNV" width={24} height={38} className="h-8 w-auto" />
-              FKKNV portál
+              {season === 'WINTER' && <span aria-hidden>❄</span>}FKKNV portál
             </a>
             <nav className="flex flex-wrap items-center gap-4 text-sm">
               {navigation.map((entry) => {

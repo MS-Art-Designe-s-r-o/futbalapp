@@ -1404,3 +1404,10 @@ model ClubLogo {
   data      Bytes
   updatedAt DateTime @default(now())
 }
+
+/// Jednoduché nastavenia klubu (kľúč → hodnota), napr. sezónna téma portálu a aplikácie.
+model ClubSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
