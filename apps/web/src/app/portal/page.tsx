@@ -3,11 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { formatEventDateTimeSk } from '@fkknv/shared';
+import { formatEventDateTimeSk, todayIsoBratislava } from '@fkknv/shared';
 import { categoryColor } from '@/lib/colors';
 import { canManage, coachTeams, isParent, isPlayer, isStaff, useMe } from '@/lib/auth';
 import { Card, PlayerPos } from '@/components/ui';
 import { AddressLink } from '@/components/AddressLink';
+import { UpcomingEvents, type UpcomingEvent } from '@/components/upcoming-events';
 import { NominationRequestsPanel } from '@/components/cross-nomination';
 
 interface PlayedMatch {
@@ -18,17 +19,6 @@ interface PlayedMatch {
   scoreUs: number | null;
   scoreThem: number | null;
   event: { startAt: string; team: { name: string } | null };
-}
-
-interface EventItem {
-  id: string;
-  type: string;
-  title: string;
-  startAt: string;
-  location: string | null;
-  address: string | null;
-  team: { name: string; teamCategory?: { code: string } } | null;
-  match: { id: string; opponent: string; isHome: boolean; opponentLogo: string | null } | null;
 }
 
 // logo nášho klubu (FK Košická Nová Ves) z futbalnetu
@@ -46,26 +36,6 @@ function DashLogo({ src }: { src: string }) {
   );
 }
 
-/** Zápas ako mini-tabuľka: domáci hore, hostia dole. */
-function DashMatchTeams({ e }: { e: EventItem }) {
-  const m = e.match!;
-  const our = { name: e.team?.name ?? 'FK KNV', logo: OUR_LOGO };
-  const opp = { name: m.opponent, logo: m.opponentLogo };
-  const home = m.isHome ? our : opp;
-  const away = m.isHome ? opp : our;
-  return (
-    <div className="space-y-0.5">
-      <div className="flex items-center gap-2">
-        {home.logo && <DashLogo src={home.logo} />}
-        <span className="font-medium text-club-900">{home.name}</span>
-      </div>
-      <div className="flex items-center gap-2">
-        {away.logo && <DashLogo src={away.logo} />}
-        <span className="font-medium text-club-900">{away.name}</span>
-      </div>
-    </div>
-  );
-}
 interface Payment {
   periodLabel: string;
   amountCents: number;
@@ -83,22 +53,15 @@ interface RegCard {
   expired: boolean;
 }
 
-const typeLabels: Record<string, string> = {
-  TRAINING: 'Tréning',
-  MATCH: 'Zápas',
-  TOURNAMENT: 'Turnaj',
-  CLUB_EVENT: 'Podujatie',
-};
-
 export default function DashboardPage() {
   const { me } = useMe();
-  const [events, setEvents] = useState<EventItem[]>([]);
+  const [events, setEvents] = useState<UpcomingEvent[]>([]);
   const [played, setPlayed] = useState<PlayedMatch[]>([]);
 
   useEffect(() => {
     api<PlayedMatch[]>('/matches/played?mine=true&limit=6').then(setPlayed).catch(() => {});
-    const from = new Date().toISOString();
-    api<EventItem[]>(`/events?mine=true&from=${from}`).then((l) => setEvents(l.slice(0, 50))).catch(() => {});
+    const from = `${todayIsoBratislava()}T00:00:00.000Z`;
+    api<UpcomingEvent[]>(`/events?mine=true&from=${from}`).then((l) => setEvents(l.slice(0, 120))).catch(() => {});
   }, []);
 
   const staff = isStaff(me);
@@ -158,10 +121,7 @@ export default function DashboardPage() {
 
       {staff && <PlayersByGroup />}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <EventList title="Najbližšie zápasy" events={events.filter((e) => e.match).slice(0, 6)} />
-        <EventList title="Najbližšie tréningy" events={events.filter((e) => e.type === 'TRAINING').slice(0, 6)} />
-      </div>
+      <UpcomingEvents events={events} showMedia={canManage(me)} />
 
       <PlayedMatches matches={played} />
     </div>
@@ -215,8 +175,6 @@ function PlayedMatches({ matches }: { matches: PlayedMatch[] }) {
   );
 }
 
-const MONTHS_SK = ['JAN', 'FEB', 'MAR', 'APR', 'MÁJ', 'JÚN', 'JÚL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEC'];
-
 interface SharedLineup {
   matchId: string;
   title: string;
@@ -251,59 +209,6 @@ function SharedLineups() {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function EventList({ title, events }: { title: string; events: EventItem[] }) {
-  return (
-    <section>
-      <h2 className="mb-3 font-bold text-club-900">{title}</h2>
-      {events.length === 0 ? (
-        <Card className="text-sm text-gray-500">Zatiaľ žiadne naplánované.</Card>
-      ) : (
-        <ul className="border border-club-100 bg-white">
-          {events.map((e) => {
-            const href = e.match ? `/portal/zapasy/${e.match.id}` : e.type === 'TOURNAMENT' ? `/portal/turnaje/${e.id}` : `/portal/dochadzka/${e.id}`;
-            const c = categoryColor(e.team?.teamCategory?.code);
-            // čas udalosti je vedený ako UTC „nástenný" čas
-            const d = new Date(e.startAt);
-            const time = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-            return (
-              <li key={e.id} className="border-b border-club-100 last:border-b-0">
-                <Link
-                  href={href}
-                  className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 px-4 py-3 hover:bg-club-50"
-                  style={{ borderLeft: `4px solid ${c.text}` }}
-                >
-                  <div className="text-center leading-none">
-                    <div className="font-[family-name:var(--head-font)] text-3xl font-bold text-club-900">{d.getUTCDate()}</div>
-                    <div className="mt-1 text-[11px] font-semibold tracking-widest text-gray-400">{MONTHS_SK[d.getUTCMonth()]}</div>
-                  </div>
-                  <div className="min-w-0">
-                    {e.match ? (
-                      <DashMatchTeams e={e} />
-                    ) : (
-                      <div className="font-semibold text-club-900">{e.title}</div>
-                    )}
-                    <div className="mt-1 truncate text-xs text-gray-500">
-                      {time}
-                      {e.location ? ` · ${e.location}` : ''}
-                      {e.address ? ` · ${e.address}` : ''}
-                    </div>
-                  </div>
-                  <span
-                    className="whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide"
-                    style={{ backgroundColor: c.bg, color: c.text }}
-                  >
-                    {e.team?.name ?? typeLabels[e.type] ?? e.type}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </section>
   );
 }

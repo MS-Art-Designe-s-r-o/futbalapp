@@ -95,10 +95,91 @@ function GreetingStrip({ days }: { days: GreetingDay[] }) {
   );
 }
 
+const KIND_STYLE: Record<string, { label: string; color: string }> = {
+  MATCH: { label: 'ZÁPAS', color: '#ff8a5c' },
+  TRAINING: { label: 'TRÉNING', color: '#c8f567' },
+  TOURNAMENT: { label: 'TURNAJ', color: '#ffd24d' },
+  PARENT_MEETING: { label: 'RODIČOVSKÉ', color: '#b58cff' },
+  CLUB_EVENT: { label: 'PODUJATIE', color: '#7fb0ff' },
+};
+const STRIP_FILTERS: Array<{ key: string; label: string; type: string | null }> = [
+  { key: 'ALL', label: 'Všetko', type: null },
+  { key: 'MATCH', label: 'Zápasy', type: 'MATCH' },
+  { key: 'TRAINING', label: 'Tréningy', type: 'TRAINING' },
+  { key: 'TOURNAMENT', label: 'Turnaje', type: 'TOURNAMENT' },
+];
+
+/** Najbližších 14 dní ako karty dní (rovnaký štýl ako narodeniny): zápasy, tréningy, turnaje; dnešná karta svieti. */
+function EventStrip({ events, showMedia, onOpen }: { events: EventItem[]; showMedia: boolean; onOpen: (e: EventItem) => void }) {
+  const [filter, setFilter] = useState('ALL');
+  const type = STRIP_FILTERS.find((f) => f.key === filter)?.type ?? null;
+  const today = todayIsoBratislava();
+  const days = Array.from({ length: 14 }, (_, i) => new Date(Date.parse(`${today}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10));
+  return (
+    <View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.eFilters}>
+        {STRIP_FILTERS.map((f) => (
+          <Pressable key={f.key} onPress={() => setFilter(f.key)} style={[styles.eChip, filter === f.key && styles.eChipOn]}>
+            <Text style={[styles.eChipText, filter === f.key && { color: ui.onLime }]}>{f.label}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gStrip} style={styles.gStripWrap}>
+        {days.map((date) => {
+          const isToday = date === today;
+          const dt = new Date(`${date}T00:00:00Z`);
+          const items = events.filter((e) => e.startAt.slice(0, 10) === date && (!type || e.type === type)).sort((a, b) => a.startAt.localeCompare(b.startAt));
+          return (
+            <View key={date} style={[styles.gCard, styles.eCard, isToday && styles.gCardToday]}>
+              <View style={[styles.gTop, isToday && styles.gTopToday]}>
+                <Text style={[styles.gDay, isToday && { color: ui.onLime }]}>{`${dt.getUTCDate()}.${dt.getUTCMonth() + 1}.`}</Text>
+                <Text style={[styles.gWeekday, isToday && { color: ui.onLime }]}>{dt.toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short' }).toUpperCase()}</Text>
+                {isToday && (
+                  <View style={styles.gRibbon}>
+                    <Text style={styles.gRibbonText}>DNES</Text>
+                  </View>
+                )}
+              </View>
+              {items.length === 0 ? (
+                <Text style={styles.eEmpty}>Bez udalostí</Text>
+              ) : (
+                items.map((e) => {
+                  const k = KIND_STYLE[e.type] ?? KIND_STYLE.CLUB_EVENT!;
+                  const m = e.match;
+                  const media = showMedia && e.type === 'TRAINING' ? `${e._count?.videos ? ' 🎥' : ''}${e._count?.photos ? ' 📷' : ''}` : '';
+                  return (
+                    <Pressable key={e.id} onPress={() => onOpen(e)} style={[styles.eItem, { borderLeftColor: k.color }]}>
+                      <Text style={styles.eTime}>{formatEventTimeSk(e.startAt)}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.eKind, { color: k.color }]}>{k.label}{m ? ` · ${m.isHome ? 'DOMA' : 'VONKU'}` : ''}</Text>
+                        <View style={styles.eTitleRow}>
+                          {m?.opponentLogo ? <Image source={{ uri: m.opponentLogo }} style={styles.eLogo} resizeMode="contain" /> : null}
+                          <Text style={styles.eTitle} numberOfLines={2}>
+                            {m ? `${m.isHome ? 'vs' : '@'} ${m.opponent}` : e.title}
+                            {media}
+                          </Text>
+                        </View>
+                        <Text style={styles.eMeta} numberOfLines={1}>
+                          {[e.team?.name, e.location].filter(Boolean).join(' · ')}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })
+              )}
+            </View>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 type Row =
   | { kind: 'header'; label: string; key: string }
   | { kind: 'event'; e: EventItem; key: string }
-  | { kind: 'greetings'; days: GreetingDay[]; key: string };
+  | { kind: 'greetings'; days: GreetingDay[]; key: string }
+  | { kind: 'strip'; key: string };
 type ViewMode = 'upcoming' | 'month';
 
 interface RegCard {
@@ -190,7 +271,7 @@ export default function DashboardScreen() {
         url = `/events?mine=true&from=${from}`;
       }
       const list = await api<EventItem[]>(url);
-      setEvents(view === 'month' ? list : list.slice(0, 20));
+      setEvents(view === 'month' ? list : list.slice(0, 120));
       {
         const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
         const gFrom = view === 'month' ? new Date(month.getFullYear(), month.getMonth(), 1) : new Date();
@@ -229,26 +310,14 @@ export default function DashboardScreen() {
     else if (item.type === 'TRAINING' && canManageTeam(me, item.team?.id)) router.push(`/event/${item.id}/attendance`);
   }
 
-  // zvlášť zápasy (prvé) a tréningy
-  const matches = events.filter((e) => e.match);
-  const trainings = events.filter((e) => e.type === 'TRAINING');
-  const others = events.filter((e) => !e.match && e.type !== 'TRAINING');
   const rows: Row[] = [];
   if (greetings.length) {
     rows.push({ kind: 'header', label: 'Narodeniny a meniny', key: 'h-g' });
     rows.push({ kind: 'greetings', days: groupGreetingsByDay(greetings), key: 'g-days' });
   }
-  if (matches.length) {
-    rows.push({ kind: 'header', label: 'Najbližšie zápasy', key: 'h-m' });
-    matches.forEach((e) => rows.push({ kind: 'event', e, key: e.id }));
-  }
-  if (trainings.length) {
-    rows.push({ kind: 'header', label: 'Najbližšie tréningy', key: 'h-t' });
-    trainings.forEach((e) => rows.push({ kind: 'event', e, key: e.id }));
-  }
-  if (others.length) {
-    rows.push({ kind: 'header', label: 'Ostatné', key: 'h-o' });
-    others.forEach((e) => rows.push({ kind: 'event', e, key: e.id }));
+  if (view === 'upcoming') {
+    rows.push({ kind: 'header', label: 'Najbližšie udalosti', key: 'h-e' });
+    rows.push({ kind: 'strip', key: 'e-strip' });
   }
 
   async function onRefresh() {
@@ -437,6 +506,7 @@ export default function DashboardScreen() {
           renderItem={({ item: row }) => {
             if (row.kind === 'header') return <Text style={styles.heading}>{row.label}</Text>;
             if (row.kind === 'greetings') return <GreetingStrip days={row.days} />;
+            if (row.kind === 'strip') return <EventStrip events={events} showMedia={canManage(me)} onOpen={openEvent} />;
             return renderEventCard(row.e);
           }}
         />
@@ -697,6 +767,19 @@ const styles = StyleSheet.create({
   gWeekday: { color: ui.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   gRibbon: { marginLeft: 'auto', backgroundColor: '#0d1718', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 2 },
   gRibbonText: { color: ui.lime, fontSize: 11, fontWeight: '800', letterSpacing: 1.2 },
+  eFilters: { gap: 8, paddingBottom: 8 },
+  eChip: { borderWidth: 1, borderColor: ui.line, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 4, backgroundColor: ui.panel },
+  eChipOn: { backgroundColor: ui.lime, borderColor: ui.lime },
+  eChipText: { color: ui.muted, fontSize: 12, fontWeight: '700' },
+  eCard: { width: 232 },
+  eEmpty: { color: ui.muted, fontSize: 12, padding: 14, borderTopWidth: 1, borderTopColor: ui.line },
+  eItem: { flexDirection: 'row', gap: 9, paddingHorizontal: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: ui.line, borderLeftWidth: 4 },
+  eTime: { color: ui.ink, fontSize: 17, fontWeight: '800', width: 46 },
+  eKind: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  eTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
+  eLogo: { width: 20, height: 20 },
+  eTitle: { color: ui.ink, fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  eMeta: { color: ui.muted, fontSize: 12, marginTop: 1 },
   gItem: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: ui.line },
   gIcon: { fontSize: 20 },
   gName: { fontSize: 15, fontWeight: '800' },
