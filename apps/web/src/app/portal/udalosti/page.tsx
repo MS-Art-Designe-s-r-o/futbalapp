@@ -663,11 +663,18 @@ function UpcomingDayCards({
               );
             })}
           </div>
-          {days.length > shown && (
-            <div className="mt-3 text-center">
-              <Button type="button" onClick={() => setShown(shown + DAYS_PAGE)}>
-                Zobraziť ďalšie dni ({days.length - shown})
-              </Button>
+          {(shown > DAYS_PAGE || days.length > shown) && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+              {shown > DAYS_PAGE && (
+                <Button type="button" variant="ghost" onClick={() => setShown(Math.max(DAYS_PAGE, shown - DAYS_PAGE))}>
+                  ‹ Zobraziť menej
+                </Button>
+              )}
+              {days.length > shown && (
+                <Button type="button" onClick={() => setShown(shown + DAYS_PAGE)}>
+                  Zobraziť ďalšie dni ({days.length - shown}) ›
+                </Button>
+              )}
             </div>
           )}
         </>
