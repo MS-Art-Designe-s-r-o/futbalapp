@@ -429,7 +429,7 @@ export default function EventsPage() {
         <>
           <GreetingsList greetings={greetings} />
           <UpcomingDayCards tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} events={grouped.upcoming} />
-          {grouped.past.length > 0 && <EventList tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} title="Odohrané" events={grouped.past.slice(0, 20)} empty="" />}
+          {grouped.past.length > 0 && <UpcomingDayCards tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} title="Odohrané" newestFirst events={grouped.past.slice(0, 60)} />}
         </>
       ) : (
         <MonthView
@@ -513,111 +513,6 @@ export default function EventsPage() {
   );
 }
 
-function EventList({
-  tournamentTitles,
-  me,
-  nominated,
-  title,
-  events,
-  empty,
-}: {
-  tournamentTitles: Map<string, string>;
-  me: Me | null;
-  nominated: Set<string>;
-  title: string;
-  events: EventItem[];
-  empty: string;
-}) {
-  return (
-    <section>
-      <h2 className="mb-2 font-semibold text-club-800">{title}</h2>
-      {events.length === 0 ? (
-        empty ? <Card className="text-sm text-gray-500">{empty}</Card> : null
-      ) : (
-        <ul className="divide-y divide-club-100 rounded-lg border border-club-100 bg-white">
-          {events.map((e) => {
-            const href = eventHref(me, e);
-            const c = e.team ? categoryColor(e.team.teamCategory.code) : eventTypeColor(e.type);
-            const audience = audienceLabel(e);
-            const isNominated = !!e.match && nominated.has(e.match.id);
-            const badges = extraBadges(e, tournamentTitles);
-            const body = (
-              <>
-                <span
-                  className="inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-medium"
-                  style={{ backgroundColor: c.bg, color: c.text }}
-                >
-                  {e.type === 'TRAINING' && <TrainingIcon goalkeeper={!!e.team?.isGoalkeeperGroup} size={20} />}
-                  {e.type === 'PARENT_MEETING' && <ParentMeetingIcon size={20} />}
-                  {e.type === 'TRAINING' && canManage(me) && <MediaBadge photos={e._count?.photos} videos={e._count?.videos} size={14} />}
-                  {typeLabel(e)}
-                  {e.team ? ` · ${compactTeam(e.team.name)}` : ''}
-                  {e.recurrenceGroupId ? ' · séria' : ''}
-                </span>
-                {badges.map((b) => (
-                  <span key={b} className="ml-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                    {b}
-                  </span>
-                ))}
-                {isNominated && (
-                  <span className="ml-2 inline-block rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                    Nominovaný
-                  </span>
-                )}
-                <div className="mt-1 text-sm text-gray-600">
-                  {formatEventDateTimeSk(e.startAt)}
-                  {e.endAt ? `–${formatEventTimeSk(e.endAt)}` : ''}
-                </div>
-                {e.match ? (
-                  <MatchTeams e={e} />
-                ) : (
-                  <div className="mt-1 flex items-center gap-2 font-medium">
-                    {e.logoUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={e.logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-contain" />
-                    )}
-                    {e.title}
-                  </div>
-                )}
-                {e.match && (
-                  <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
-                    <JerseyBadges colors={e.match.jerseyColors} />
-                    <span>
-                      Zraz: {formatEventTimeSk(matchMeetTime(e)!)}
-                      {e.match.notes ? ` · ${e.match.notes}` : ''}
-                    </span>
-                  </div>
-                )}
-                {audience && <div className="mt-1 text-xs text-club-700">Pre: {audience}</div>}
-                {(e.location || e.address || e.surface) && (
-                  <div className="mt-1 text-xs text-gray-500">
-                    {e.location}
-                    {e.location && e.address ? ' · ' : ''}
-                    {e.address}
-                    {(e.location || e.address) && e.surface ? ' · ' : ''}
-                    {e.surface ? SURFACE_LABELS_SK[e.surface] : ''}
-                  </div>
-                )}
-              </>
-            );
-            return (
-              <li key={e.id} style={{ borderLeft: `4px solid ${c.text}`, backgroundColor: `color-mix(in srgb, ${c.bg} 40%, transparent)` }}>
-                {href ? (
-                  <Link href={href} className="block px-4 py-3 hover:bg-club-50">
-                    {body}
-                  </Link>
-                ) : (
-                  <div className="block px-4 py-3">{body}</div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 const DAY_FILTERS: Array<{ key: string; label: string; match: (e: EventItem) => boolean }> = [
   { key: 'ALL', label: 'Všetko', match: () => true },
   { key: 'MATCH', label: 'Zápasy', match: (e) => !!e.match },
@@ -633,11 +528,15 @@ function UpcomingDayCards({
   me,
   nominated,
   events,
+  title = 'Najbližšie',
+  newestFirst = false,
 }: {
   tournamentTitles: Map<string, string>;
   me: Me | null;
   nominated: Set<string>;
   events: EventItem[];
+  title?: string;
+  newestFirst?: boolean;
 }) {
   const [filter, setFilter] = useState('ALL');
   const [shown, setShown] = useState(DAYS_PAGE);
@@ -649,13 +548,14 @@ function UpcomingDayCards({
       const k = e.startAt.slice(0, 10);
       byDay.set(k, [...(byDay.get(k) ?? []), e]);
     }
-    return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [events, f]);
+    const list = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b));
+    return newestFirst ? list.reverse() : list;
+  }, [events, f, newestFirst]);
 
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold text-club-800">Najbližšie</h2>
+        <h2 className="font-semibold text-club-800">{title}</h2>
         <div className="ml-auto flex flex-wrap gap-1.5">
           {DAY_FILTERS.map((x) => (
             <button
@@ -670,7 +570,7 @@ function UpcomingDayCards({
         </div>
       </div>
       {days.length === 0 ? (
-        <Card className="text-sm text-gray-500">Žiadne naplánované udalosti.</Card>
+        <Card className="text-sm text-gray-500">{newestFirst ? 'Žiadne odohrané udalosti.' : 'Žiadne naplánované udalosti.'}</Card>
       ) : (
         <>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
