@@ -10,3 +10,9 @@ describe('trainingItemTexts', () => {
     expect(trainingItemTexts(null)).toEqual([]);
   });
 });
+
+describe('obuv', () => {
+  it('nové položky', () => {
+    expect(trainingItemTexts(['WINTER_RUNNING_SHOES', 'CLEATS', 'TURF_SHOES'])).toEqual(['Turfy', 'Kopačky', 'Zimná obuv na beh']);
+  });
+});
