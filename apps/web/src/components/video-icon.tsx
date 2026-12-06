@@ -40,6 +40,18 @@ export function LinkIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+/** Ikona športovej kamery (Veo): panoramatická kamera na statíve. */
+export function VeoIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+      <rect x="3" y="4" width="18" height="9" rx="4.5" />
+      <circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15.5" cy="8.5" r="1.4" fill="currentColor" stroke="none" />
+      <path d="M12 13v5M8 21l4-3 4 3" />
+    </svg>
+  );
+}
+
 /** Hviezdička (highlighty). */
 export function StarIcon({ size = 16 }: { size?: number }) {
   return (
@@ -47,6 +59,17 @@ export function StarIcon({ size = 16 }: { size?: number }) {
       <path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z" />
     </svg>
   );
+}
+
+/** Je odkaz zo služby Veo (športová kamera)? Rozpoznáva veo.co, app.veo.co, veo.co.uk a ich poddomény. */
+export function isVeoUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return /(^|\.)veo\.co(\.uk)?$/.test(host);
+  } catch {
+    return /veo\.co/i.test(url);
+  }
 }
 
 /** Štítky médií zápasu: nahrané videá, fotky, odkaz na video a highlighty (zobrazujú sa len tie, ktoré existujú). */
@@ -78,15 +101,15 @@ export function MatchMediaChips({
         </span>
       )}
       {videoUrl && (
-        <span className={chip} title="Odkaz na video zo zápasu (Veo a pod.)">
-          <LinkIcon size={13} />
-          Odkaz na video
+        <span className={chip} title={isVeoUrl(videoUrl) ? 'Záznam z kamery Veo' : 'Odkaz na video zo zápasu'}>
+          {isVeoUrl(videoUrl) ? <VeoIcon size={13} /> : <LinkIcon size={13} />}
+          {isVeoUrl(videoUrl) ? 'Veo kamera' : 'Odkaz na video'}
         </span>
       )}
       {highlightsUrl && (
-        <span className={chip} title="Highlighty zo zápasu" style={{ color: '#ffd24d' }}>
+        <span className={chip} title={isVeoUrl(highlightsUrl) ? 'Highlighty z kamery Veo' : 'Highlighty zo zápasu'} style={{ color: '#ffd24d' }}>
           <StarIcon size={13} />
-          Highlighty
+          {isVeoUrl(highlightsUrl) ? 'Highlighty · Veo' : 'Highlighty'}
         </span>
       )}
     </span>
