@@ -4,7 +4,7 @@ export type TrainingItem = (typeof TRAINING_ITEMS)[number];
 
 export const TRAINING_ITEM_LABELS_SK: Record<TrainingItem, string> = {
   INDOOR_SHOES: 'Halové tenisky',
-  TURF_SHOES: 'Turfy',
+  TURF_SHOES: 'Tarfy',
   CLEATS: 'Kopačky',
   WINTER_RUNNING_SHOES: 'Zimná obuv na beh',
   JUMP_ROPE: 'Švihadlo',

@@ -13,6 +13,6 @@ describe('trainingItemTexts', () => {
 
 describe('obuv', () => {
   it('nové položky', () => {
-    expect(trainingItemTexts(['WINTER_RUNNING_SHOES', 'CLEATS', 'TURF_SHOES'])).toEqual(['Turfy', 'Kopačky', 'Zimná obuv na beh']);
+    expect(trainingItemTexts(['WINTER_RUNNING_SHOES', 'CLEATS', 'TURF_SHOES'])).toEqual(['Tarfy', 'Kopačky', 'Zimná obuv na beh']);
   });
 });
