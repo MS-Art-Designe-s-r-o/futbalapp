@@ -76,20 +76,12 @@ export default function ChatScreen() {
   const [meId, setMeId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
-  // oznamy a Všeobecné sa zobrazujú od najnovších (hore); ostatné kanály od najstarších
-  const [newestFirst, setNewestFirst] = useState(false);
+  // všetky kanály zobrazujú správy od najnovších (hore)
+  const newestFirst = true;
   useEffect(() => {
-    api<Array<{ id: string; kind: string }>>('/chat/channels')
-      .then((list) => setNewestFirst(['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL', 'TEAM_GENERAL'].includes(list.find((c) => c.id === id)?.kind ?? '')))
-      .catch(() => undefined);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [id]);
-  const newestFirstRef = useRef(false);
-  newestFirstRef.current = newestFirst;
-  // keď sa zistí, že ide o oznamy, skoč na začiatok (najnovšie hore)
-  useEffect(() => {
-    if (newestFirst) listRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [newestFirst]);
-  const shown = newestFirst ? [...messages].reverse() : messages;
+  const shown = [...messages].reverse();
   // posun na koniec: po prvom načítaní bez animácie, potom len ak je používateľ pri konci (alebo sám odoslal)
   const atBottom = useRef(true);
   const pendingInitial = useRef(true);
@@ -100,7 +92,6 @@ export default function ChatScreen() {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
       setKbOpen(true);
       // po otvorení klávesnice zobraz posledné správy nad poľom na písanie
-      if (!newestFirstRef.current) setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 120);
     });
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKbOpen(false));
     return () => {

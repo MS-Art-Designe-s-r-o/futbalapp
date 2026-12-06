@@ -102,7 +102,6 @@ export default function ChatPage() {
   const [meId, setMeId] = useState<string | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const socketRef = useRef<Socket | null>(null);
   // aktuálny kanál dostupný aj v async callbackoch (send/fetch môžu
@@ -199,13 +198,11 @@ export default function ChatPage() {
     };
   }, [loadMessages, activeId, appendMessage, reloadChannels]);
 
-  // oznamy a Všeobecné sa zobrazujú od najnovších (hore); ostatné kanály od najstarších (dole najnovšie)
-  const newestFirst = ['TEAM_ANNOUNCEMENTS', 'CLUB_ANNOUNCEMENT', 'TEAM_EMAIL', 'TEAM_GENERAL'].includes(channels.find((c) => c.id === activeId)?.kind ?? '');
+  // všetky kanály zobrazujú správy od najnovších (hore)
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (newestFirst) listRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    else bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, newestFirst, activeId]);
+    listRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [messages.length, activeId]);
 
   // textarea sa podľa obsahu zväčšuje (max ~8 riadkov, potom scrolluje)
   useEffect(() => {
@@ -353,14 +350,17 @@ export default function ChatPage() {
             )}
           </h2>
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto p-4">
-            {(newestFirst ? [...messages].reverse() : messages).map((message) => (
+            {[...messages].reverse().map((message) => (
               <div key={message.id} className="rounded-lg border border-club-100 bg-club-50 p-3">
                 <p className="text-xs font-semibold text-club-800">
                   {message.sender.firstName} {message.sender.lastName}
                   <span className="ml-2 font-normal text-gray-400">
                     {new Date(message.createdAt).toLocaleString('sk-SK', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
+                      day: 'numeric',
+                      month: 'numeric',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
                     })}
                   </span>
                 </p>
@@ -402,7 +402,6 @@ export default function ChatPage() {
             {messages.length === 0 && (
               <p className="pt-8 text-center text-sm text-gray-500">Zatiaľ žiadne správy — napíšte prvú!</p>
             )}
-            <div ref={bottomRef} />
           </div>
           {replyTo && (
             <div className="flex items-start justify-between gap-2 border-t border-club-100 bg-club-50 px-4 py-2 text-xs text-gray-600">
