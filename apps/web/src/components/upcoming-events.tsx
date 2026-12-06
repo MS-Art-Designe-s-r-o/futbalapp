@@ -107,10 +107,18 @@ export function UpcomingEvents({ events, showMedia }: { events: UpcomingEvent[];
                                 <img src={m.opponentLogo} alt="" className="h-5 w-5 shrink-0 object-contain" onError={(ev) => (ev.currentTarget.style.visibility = 'hidden')} />
                               )}
                               <span className="min-w-0">{m ? `${m.isHome ? 'vs' : '@'} ${m.opponent}` : e.title}</span>
-                              {e.team && <span className="shrink-0 rounded bg-white/10 px-1.5 text-[11px] font-bold text-gray-300">{e.team.name}</span>}
                               {showMedia && e.type === 'TRAINING' && <MediaBadge photos={e._count?.photos} videos={e._count?.videos} size={13} />}
                             </b>
-                            {e.location && <small className="mt-0.5 block truncate text-xs text-gray-500">{e.location}</small>}
+                            {(e.team || e.location) && (
+                              <span className="mt-1 flex items-center gap-1.5">
+                                {e.team && (
+                                  <span className="shrink-0 rounded px-1.5 py-px text-xs font-extrabold" style={{ background: k.color, color: '#0d1718' }}>
+                                    {e.team.name}
+                                  </span>
+                                )}
+                                {e.location && <small className="min-w-0 truncate text-xs text-gray-500">{e.location}</small>}
+                              </span>
+                            )}
                           </span>
                         </Link>
                       </li>

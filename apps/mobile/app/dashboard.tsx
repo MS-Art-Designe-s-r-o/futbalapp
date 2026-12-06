@@ -159,9 +159,18 @@ function EventStrip({ events, showMedia, onOpen }: { events: EventItem[]; showMe
                             {media}
                           </Text>
                         </View>
-                        <Text style={styles.eMeta} numberOfLines={1}>
-                          {[e.team?.name, e.location].filter(Boolean).join(' · ')}
-                        </Text>
+                        <View style={styles.eMetaRow}>
+                          {e.team ? (
+                            <View style={[styles.eTeam, { backgroundColor: k.color }]}>
+                              <Text style={styles.eTeamText}>{e.team.name}</Text>
+                            </View>
+                          ) : null}
+                          {e.location ? (
+                            <Text style={[styles.eMeta, { flexShrink: 1 }]} numberOfLines={1}>
+                              {e.location}
+                            </Text>
+                          ) : null}
+                        </View>
                       </View>
                     </Pressable>
                   );
@@ -779,7 +788,10 @@ const styles = StyleSheet.create({
   eTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
   eLogo: { width: 20, height: 20 },
   eTitle: { color: ui.ink, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  eMeta: { color: ui.muted, fontSize: 12, marginTop: 1 },
+  eMeta: { color: ui.muted, fontSize: 12 },
+  eMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  eTeam: { borderRadius: 4, paddingHorizontal: 6, paddingVertical: 1 },
+  eTeamText: { color: '#0d1718', fontSize: 12, fontWeight: '800' },
   gItem: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: ui.line },
   gIcon: { fontSize: 20 },
   gName: { fontSize: 15, fontWeight: '800' },
