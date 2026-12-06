@@ -21,7 +21,7 @@ import { canManage, canManageTeam, coachTeams, isStaff, useMe, type Me } from '@
 import { Button, Card, ErrorText, Modal, inputCls, labelCls } from '@/components/ui';
 import { ClubPicker } from '@/components/club-picker';
 import { OpponentPicker } from '@/components/opponent-picker';
-import { MediaBadge } from '@/components/video-icon';
+import { MatchMediaChips, MediaBadge } from '@/components/video-icon';
 import { ParentMeetingIcon, TrainingIcon, trainingLabel } from '@/components/training-icon';
 import { JerseyBadges, JerseyIcon, JerseyPicker, type JerseyColor } from '@/components/jersey';
 import { PitchPicker, TournamentInfoFields } from '@/components/pitch-picker';
@@ -87,6 +87,9 @@ interface EventItem {
     meetAt: string | null;
     notes: string | null;
     jerseyColors?: ('DARK' | 'LIGHT')[];
+    videoUrl?: string | null;
+    highlightsUrl?: string | null;
+    _count?: { photos: number; videos: number };
   } | null;
 }
 
@@ -607,7 +610,6 @@ function UpcomingDayCards({
                                   {compactTeam(e.team.name)}
                                 </span>
                               )}
-                              {e.type === 'TRAINING' && canManage(me) && <MediaBadge photos={e._count?.photos} videos={e._count?.videos} size={14} />}
                               {e.recurrenceGroupId && <span className="text-[11px] text-gray-500">séria</span>}
                             </span>
                             {e.match ? (
@@ -626,6 +628,10 @@ function UpcomingDayCards({
                                 <JerseyBadges colors={e.match.jerseyColors} />
                                 Zraz: {formatEventTimeSk(matchMeetTime(e)!)}
                               </span>
+                            )}
+                            {e.type === 'TRAINING' && canManage(me) && <MatchMediaChips videos={e._count?.videos} photos={e._count?.photos} />}
+                            {e.match && canManage(me) && (
+                              <MatchMediaChips videos={e.match._count?.videos} photos={e.match._count?.photos} videoUrl={e.match.videoUrl} highlightsUrl={e.match.highlightsUrl} />
                             )}
                             {(badges.length > 0 || nom) && (
                               <span className="mt-1 flex flex-wrap gap-1">

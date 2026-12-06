@@ -32,7 +32,8 @@ interface SharedClash {
 /** Spoločné pripojenia pri načítaní udalostí (družstvo, zápas, cieľové družstvá). */
 const EVENT_INCLUDE = {
   team: { include: { teamCategory: true } },
-  match: true,
+  /// zápas + počet nahratých fotiek/videí (značka v kalendári)
+  match: { include: { _count: { select: { photos: true, videos: true } } } },
   pitch: { select: { id: true, name: true, surface: true } },
   audienceTeams: { select: { id: true, name: true }, orderBy: { sortOrder: 'asc' } },
   /// zápas turnaja → odkaz späť na turnaj

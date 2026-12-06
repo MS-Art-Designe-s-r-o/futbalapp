@@ -29,3 +29,66 @@ export function MediaBadge({ photos = 0, videos = 0, size = 13 }: { photos?: num
     </span>
   );
 }
+
+/** Ikona odkazu (externé video/highlighty). */
+export function LinkIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+      <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+      <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+    </svg>
+  );
+}
+
+/** Hviezdička (highlighty). */
+export function StarIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden>
+      <path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z" />
+    </svg>
+  );
+}
+
+/** Štítky médií zápasu: nahrané videá, fotky, odkaz na video a highlighty (zobrazujú sa len tie, ktoré existujú). */
+export function MatchMediaChips({
+  videos = 0,
+  photos = 0,
+  videoUrl,
+  highlightsUrl,
+}: {
+  videos?: number;
+  photos?: number;
+  videoUrl?: string | null;
+  highlightsUrl?: string | null;
+}) {
+  const chip = 'inline-flex items-center gap-1 rounded-full border border-[#3a4a55] bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-club-900';
+  if (!videos && !photos && !videoUrl && !highlightsUrl) return null;
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-1">
+      {videos > 0 && (
+        <span className={chip} title={`Nahrané videá zo zápasu: ${videos}`}>
+          <VideoIcon size={13} />
+          {videos} {videos === 1 ? 'video' : videos < 5 ? 'videá' : 'videí'}
+        </span>
+      )}
+      {photos > 0 && (
+        <span className={chip} title={`Fotky zo zápasu: ${photos}`}>
+          <PhotoIcon size={13} />
+          {photos} {photos === 1 ? 'fotka' : photos < 5 ? 'fotky' : 'fotiek'}
+        </span>
+      )}
+      {videoUrl && (
+        <span className={chip} title="Odkaz na video zo zápasu (Veo a pod.)">
+          <LinkIcon size={13} />
+          Odkaz na video
+        </span>
+      )}
+      {highlightsUrl && (
+        <span className={chip} title="Highlighty zo zápasu" style={{ color: '#ffd24d' }}>
+          <StarIcon size={13} />
+          Highlighty
+        </span>
+      )}
+    </span>
+  );
+}
