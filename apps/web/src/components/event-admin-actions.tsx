@@ -7,6 +7,8 @@ import { api, ApiError } from '@/lib/api';
 import { TrainingIcon } from '@/components/training-icon';
 import { OpponentPicker } from '@/components/opponent-picker';
 import { TournamentInfoFields } from '@/components/pitch-picker';
+import { TrainingNotesFields } from '@/components/training-notes';
+import type { TrainingItem } from '@fkknv/shared';
 import { SurfaceOptions } from '@/components/surface-options';
 import { Button, ErrorText, Modal, inputCls, labelCls } from '@/components/ui';
 
@@ -31,6 +33,7 @@ export function EventAdminActions({
   address,
   surface,
   tournamentInfo,
+  trainingInfo,
   matchId,
   matchState,
   opponent,
@@ -48,6 +51,8 @@ export function EventAdminActions({
   surface?: string | null;
   /** Turnaj: formát, info pre rodičov a odkaz. */
   tournamentInfo?: { format?: string | null; info?: string | null; url?: string | null };
+  /** Tréning: poznámka trénera, čo si priniesť a veľkosť lopty. */
+  trainingInfo?: { notes?: string | null; items?: string[] | null; ballSize?: number | null };
   matchId?: string;
   matchState?: string;
   /** Súper (zadaj len ak sa dá meniť — priateľský/interný zápas). */
@@ -70,6 +75,9 @@ export function EventAdminActions({
   const [tFormat, setTFormat] = useState(tournamentInfo?.format ?? '');
   const [tInfo, setTInfo] = useState(tournamentInfo?.info ?? '');
   const [tUrl, setTUrl] = useState(tournamentInfo?.url ?? '');
+  const [tNotes, setTNotes] = useState(trainingInfo?.notes ?? '');
+  const [tItems, setTItems] = useState<TrainingItem[]>((trainingInfo?.items ?? []) as TrainingItem[]);
+  const [tBall, setTBall] = useState<number | null>(trainingInfo?.ballSize ?? null);
   const [opponentVal, setOpponentVal] = useState(opponent ?? '');
   const [clubs, setClubs] = useState<Array<{ id: string; name: string; logoUrl?: string | null }>>([]);
   const [shared, setShared] = useState<{ message: string; conflicts: Array<{ teamName: string; title: string; startAt: string }> } | null>(null);
@@ -138,6 +146,11 @@ export function EventAdminActions({
         body.tournamentFormat = tFormat.trim();
         body.infoText = tInfo.trim();
         body.infoUrl = tUrl.trim();
+      }
+      if (kind === 'training') {
+        body.infoText = tNotes.trim();
+        body.bringItems = tItems;
+        body.ballSize = tItems.includes('BALL') ? tBall : null;
       }
       let newTitle = titleVal.trim();
       const oppNew = opponentVal.trim();
@@ -309,6 +322,9 @@ export function EventAdminActions({
               <SurfaceOptions />
             </select>
           </div>
+          {kind === 'training' && (
+            <TrainingNotesFields notes={tNotes} onNotes={setTNotes} items={tItems} onItems={setTItems} ballSize={tBall} onBallSize={setTBall} />
+          )}
           {kind === 'tournament' && (
             <TournamentInfoFields format={tFormat} onFormat={setTFormat} info={tInfo} onInfo={setTInfo} url={tUrl} onUrl={setTUrl} />
           )}

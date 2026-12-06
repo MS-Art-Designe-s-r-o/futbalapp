@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { todayIsoBratislava } from '@fkknv/shared';
 import { MediaBadge } from '@/components/video-icon';
+import { TrainingNotesView } from '@/components/training-notes';
 
 export interface UpcomingEvent {
   id: string;
@@ -13,6 +14,9 @@ export interface UpcomingEvent {
   location: string | null;
   team: { name: string } | null;
   match: { id: string; opponent: string; isHome: boolean; opponentLogo: string | null } | null;
+  infoText?: string | null;
+  bringItems?: string[];
+  ballSize?: number | null;
   _count?: { photos: number; videos: number };
 }
 
@@ -109,6 +113,7 @@ export function UpcomingEvents({ events, showMedia }: { events: UpcomingEvent[];
                               <span className="min-w-0">{m ? `${m.isHome ? 'vs' : '@'} ${m.opponent}` : e.title}</span>
                               {showMedia && e.type === 'TRAINING' && <MediaBadge photos={e._count?.photos} videos={e._count?.videos} size={13} />}
                             </b>
+                            {e.type === 'TRAINING' && <TrainingNotesView notes={e.infoText} items={e.bringItems} ballSize={e.ballSize} />}
                             {(e.team || e.location) && (
                               <span className="mt-1 flex items-center gap-1.5">
                                 {e.team && (

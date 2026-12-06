@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { eventTypeColor, formatEventDateSk, formatEventDateTimeSk, formatEventTimeSk, groupGreetingsByDay, todayIsoBratislava, type GreetingDay } from '@fkknv/shared';
+import { eventTypeColor, trainingItemTexts, formatEventDateSk, formatEventDateTimeSk, formatEventTimeSk, groupGreetingsByDay, todayIsoBratislava, type GreetingDay } from '@fkknv/shared';
 import { api, setToken } from '@/api';
 import { flush } from '@/offline';
 import { registerForPushNotifications } from '@/notifications';
@@ -21,6 +21,9 @@ interface EventItem {
   address?: string | null;
   parentEventId?: string | null;
   _count?: { photos: number; videos: number };
+  infoText?: string | null;
+  bringItems?: string[];
+  ballSize?: number | null;
   logoUrl?: string | null;
   tournamentOrder?: number | null;
   parent?: { id: string; title: string } | null;
@@ -42,6 +45,30 @@ interface EventItem {
 const OUR_LOGO = 'https://api.sportnet.online/data/ppo/fk-kosicka-nova-ves.futbalnet.sk/logo';
 
 /** Narodeniny / meniny v kalendári: len krstné meno, druh a družstvo (bez veku). */
+const ITEM_ICON: Record<string, string> = { INDOOR_SHOES: '👟', JUMP_ROPE: '🪢', BALL: '⚽' };
+
+/** Čo si priniesť na tréning + poznámka trénera. */
+function TrainingNotes({ e, compact }: { e: EventItem; compact?: boolean }) {
+  const texts = trainingItemTexts(e.bringItems, e.ballSize);
+  const note = e.infoText?.trim();
+  if (texts.length === 0 && !note) return null;
+  const icons = (e.bringItems ?? []).map((i) => ITEM_ICON[i]).filter(Boolean);
+  return (
+    <View style={{ marginTop: 4 }}>
+      {texts.length > 0 && (
+        <Text style={{ color: ui.lime, fontSize: compact ? 11 : 13, fontWeight: '700' }}>
+          {icons.join(' ')} {texts.join(' · ')}
+        </Text>
+      )}
+      {note ? (
+        <Text style={{ color: ui.muted, fontSize: compact ? 11 : 13 }} numberOfLines={compact ? 2 : undefined}>
+          📝 {note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 interface Greeting {
   date: string;
   kind: 'BIRTHDAY' | 'NAMEDAY';
@@ -159,6 +186,7 @@ function EventStrip({ events, showMedia, onOpen }: { events: EventItem[]; showMe
                             {media}
                           </Text>
                         </View>
+                        {e.type === 'TRAINING' && <TrainingNotes e={e} compact />}
                         <View style={styles.eMetaRow}>
                           {e.team ? (
                             <View style={[styles.eTeam, { backgroundColor: k.color }]}>
@@ -380,6 +408,7 @@ export default function DashboardScreen() {
             )
           ) : null}
         </Text>
+        {item.type === 'TRAINING' && <TrainingNotes e={item} />}
         {item.parent && item.tournamentOrder ? (
           <Text style={styles.cardMeta}>
             Turnaj: {item.parent.title} · {item.tournamentOrder}. zápas

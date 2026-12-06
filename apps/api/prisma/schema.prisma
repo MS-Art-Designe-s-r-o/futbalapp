@@ -703,6 +703,9 @@ model Event {
   infoText         String?
   /// Odkaz na turnaj / podrobnosti (web organizátora, propozície)
   infoUrl          String?
+  /// Tréning: čo si priniesť (INDOOR_SHOES | JUMP_ROPE | BALL) a veľkosť lopty 1–5; poznámky trénera sú v infoText
+  bringItems       String[] @default([])
+  ballSize         Int?
   /// Spoločné ID pre všetky výskyty opakovaného tréningu (napr. utorky+piatky)
   recurrenceGroupId String?
   /// Zápas turnaja: odkaz na udalosť turnaja (TOURNAMENT). Zmazanie turnaja zmaže aj jeho zápasy.

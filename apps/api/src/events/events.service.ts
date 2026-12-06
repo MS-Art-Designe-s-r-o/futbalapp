@@ -494,6 +494,9 @@ export class EventsService {
         ...(input.type === 'TOURNAMENT'
           ? { tournamentFormat: input.tournamentFormat ?? undefined, infoText: input.infoText ?? undefined, infoUrl: input.infoUrl ?? undefined }
           : {}),
+        ...(input.type === 'TRAINING'
+          ? { infoText: input.infoText ?? undefined, bringItems: input.bringItems ?? undefined, ballSize: input.bringItems?.includes('BALL') ? (input.ballSize ?? undefined) : undefined }
+          : {}),
         startAt: input.startAt,
         endAt: input.endAt,
         location: pitch ? pitch.name : input.location,
@@ -597,6 +600,9 @@ export class EventsService {
           pitchId: pitch?.id,
           recurrenceGroupId,
           isPublic: input.isPublic ?? false,
+          infoText: input.infoText ?? undefined,
+          bringItems: input.bringItems ?? undefined,
+          ballSize: input.bringItems?.includes('BALL') ? (input.ballSize ?? undefined) : undefined,
           createdById,
         },
       });
@@ -675,6 +681,9 @@ export class EventsService {
         tournamentFormat: input.tournamentFormat,
         infoText: input.infoText,
         infoUrl: input.infoUrl,
+        bringItems: event.type === 'TRAINING' ? input.bringItems : undefined,
+        // veľkosť lopty platí len, keď je lopta zaškrtnutá; odškrtnutie lopty ju zruší
+        ballSize: event.type === 'TRAINING' ? (input.bringItems && !input.bringItems.includes('BALL') ? null : input.ballSize) : undefined,
         teamId: newTeamId,
         startAt: input.startAt,
         endAt: input.endAt,

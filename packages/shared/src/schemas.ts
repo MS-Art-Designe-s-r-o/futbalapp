@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROLES, MEMBER_STATUSES, ATTENDANCE_STATUSES, EVENT_TYPES, MATCH_EVENT_TYPES, SURFACE_CODES, PLAYER_POSITIONS } from './enums';
 import { parseRodneCislo } from './rodne-cislo';
+import { TRAINING_ITEMS } from './training-items';
 
 export const loginSchema = z.object({
   email: z.string().email(),
@@ -185,6 +186,9 @@ export const jerseyColorsSchema = z
   .refine((a) => new Set(a).size === a.length, 'Dresy sa nesmú opakovať');
 
 /// Voliteľný text: orezaný, prázdny = null (zmazať), nezadaný = undefined (nemeniť).
+const trainingItemsSchema = z.array(z.enum(TRAINING_ITEMS)).max(TRAINING_ITEMS.length).transform((a) => [...new Set(a)]);
+const ballSizeSchema = z.number().int().min(1).max(5).nullable();
+
 function eventInfoText(max: number) {
   return z
     .string()
@@ -224,6 +228,9 @@ export const createEventSchema = z.object({
   /// TOURNAMENT: formát turnaja, doplňujúce info pre rodičov a odkaz (prázdne = zmazať)
   tournamentFormat: eventInfoText(300),
   infoText: eventInfoText(3000),
+  /// TRAINING: čo si priniesť (halové tenisky, švihadlo, lopta) a veľkosť lopty 1–5
+  bringItems: trainingItemsSchema.optional(),
+  ballSize: ballSizeSchema.optional(),
   infoUrl: z
     .string()
     .trim()
@@ -291,6 +298,10 @@ export const createRecurringTrainingSchema = z.object({
   address: eventAddressSchema,
   surface: z.enum(SURFACE_CODES).optional(),
   pitchId: z.string().optional(),
+  /// poznámky trénera, čo si priniesť a veľkosť lopty (pre každý výskyt série)
+  infoText: eventInfoText(1000),
+  bringItems: trainingItemsSchema.optional(),
+  ballSize: ballSizeSchema.optional(),
   /// zobraziť v kalendári na verejnom webe
   isPublic: z.boolean().optional(),
   /// potvrdené, že plochu zdieľa s iným tréningom v rovnakom čase

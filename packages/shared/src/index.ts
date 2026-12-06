@@ -13,3 +13,4 @@ export * from './match-timer';
 export * from './lineup';
 export * from './greetings';
 export * from './seasonal-theme';
+export * from './training-items';

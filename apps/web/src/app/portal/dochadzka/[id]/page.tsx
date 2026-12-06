@@ -10,6 +10,7 @@ import { AddressLink } from '@/components/AddressLink';
 import { MapEmbed } from '@/components/MapEmbed';
 import { TrainingIcon, trainingLabel } from '@/components/training-icon';
 import { EventAdminActions } from '@/components/event-admin-actions';
+import { TrainingNotesView } from '@/components/training-notes';
 import { MatchMedia, type MatchPhotoItem, type MatchVideoItem } from '@/components/match-media';
 
 interface AttendanceRow {
@@ -26,6 +27,9 @@ interface EventDetail {
   address: string | null;
   surface: SurfaceCode | null;
   recurrenceGroupId: string | null;
+  infoText?: string | null;
+  bringItems?: string[];
+  ballSize?: number | null;
   team: { id: string; name: string; isGoalkeeperGroup?: boolean; teamCategory?: { code: string } } | null;
   attendances: AttendanceRow[];
 }
@@ -121,6 +125,7 @@ export default function AttendancePage({ params }: { params: Promise<{ id: strin
               {event.surface ? ` · ${SURFACE_LABELS_SK[event.surface]}` : ''} · Prítomní: {present}/
               {event.attendances.length}
             </p>
+            <TrainingNotesView notes={event.infoText} items={event.bringItems} ballSize={event.ballSize} />
             {event.address && (
               <div className="mt-1 text-sm text-gray-600">
                 <AddressLink address={event.address} />
@@ -154,6 +159,7 @@ export default function AttendancePage({ params }: { params: Promise<{ id: strin
                       : undefined
                   }
                   recurrenceGroupId={event.recurrenceGroupId}
+                  trainingInfo={{ notes: event.infoText, items: event.bringItems, ballSize: event.ballSize }}
                   onChanged={load}
                 />
               </div>

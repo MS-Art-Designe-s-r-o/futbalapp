@@ -14,6 +14,7 @@ import {
   groupGreetingsByDay,
   todayIsoBratislava,
   type SurfaceCode,
+  type TrainingItem,
 } from '@fkknv/shared';
 import { categoryColor, eventTypeColor } from '@/lib/colors';
 import { api, ApiError } from '@/lib/api';
@@ -26,6 +27,7 @@ import { ParentMeetingIcon, TrainingIcon, trainingLabel } from '@/components/tra
 import { JerseyBadges, JerseyIcon, JerseyPicker, type JerseyColor } from '@/components/jersey';
 import { PitchPicker, TournamentInfoFields } from '@/components/pitch-picker';
 import { KINDS } from '@/components/upcoming-events';
+import { TrainingNotesFields, TrainingNotesView } from '@/components/training-notes';
 import { ParentMeetingModal } from '@/components/parent-meeting-modal';
 
 interface Team {
@@ -74,6 +76,9 @@ interface EventItem {
   parent?: { id: string; title: string } | null;
   _count?: { photos: number; videos: number };
   logoUrl?: string | null;
+  infoText?: string | null;
+  bringItems?: string[];
+  ballSize?: number | null;
   tournamentOrder?: number | null;
   match: {
     isFriendly?: boolean;
@@ -629,6 +634,7 @@ function UpcomingDayCards({
                                 Zraz: {formatEventTimeSk(matchMeetTime(e)!)}
                               </span>
                             )}
+                            {e.type === 'TRAINING' && <TrainingNotesView notes={e.infoText} items={e.bringItems} ballSize={e.ballSize} />}
                             {e.type === 'TRAINING' && canManage(me) && <MatchMediaChips videos={e._count?.videos} photos={e._count?.photos} />}
                             {e.match && canManage(me) && (
                               <MatchMediaChips videos={e.match._count?.videos} photos={e.match._count?.photos} videoUrl={e.match.videoUrl} highlightsUrl={e.match.highlightsUrl} />
@@ -998,6 +1004,9 @@ function TrainingModal({
   const [until, setUntil] = useState('');
   const [date, setDate] = useState('');
   const [isPublic, setIsPublic] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [items, setItems] = useState<TrainingItem[]>([]);
+  const [ballSize, setBallSize] = useState<number | null>(null);
   const [shared, setShared] = useState<{ message: string; conflicts: Array<{ teamName: string; title: string; startAt: string; endAt: string | null }> } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1041,7 +1050,7 @@ function TrainingModal({
       if (recurring) {
         await api('/events/recurring', {
           method: 'POST',
-          body: JSON.stringify({ title, teamId, teamIds, weekdays, startTime, endTime, from, until, ...placeFields(pitchId, location, surface), isPublic, allowSharedPitch, address: address.trim() || undefined }),
+          body: JSON.stringify({ title, teamId, teamIds, weekdays, startTime, endTime, from, until, ...placeFields(pitchId, location, surface), isPublic, allowSharedPitch, address: address.trim() || undefined, infoText: notes.trim() || undefined, bringItems: items, ballSize: items.includes('BALL') ? ballSize : null }),
         });
       } else {
         await api('/events', {
@@ -1057,6 +1066,9 @@ function TrainingModal({
             isPublic,
             allowSharedPitch,
             address: address.trim() || undefined,
+            infoText: notes.trim() || undefined,
+            bringItems: items,
+            ballSize: items.includes('BALL') ? ballSize : null,
           }),
         });
       }
@@ -1153,6 +1165,8 @@ function TrainingModal({
           </div>
         </div>
         <PitchPicker pitches={pitches} pitchId={pitchId} onPitch={setPitchId} location={location} onLocation={setLocation} surface={surface} onSurface={setSurface} address={address} onAddress={setAddress} />
+
+        <TrainingNotesFields notes={notes} onNotes={setNotes} items={items} onItems={setItems} ballSize={ballSize} onBallSize={setBallSize} />
 
         <label className="flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
