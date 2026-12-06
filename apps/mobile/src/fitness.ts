@@ -17,6 +17,11 @@ export interface FitnessTest {
   juggling: number | null;
   passesRunning: number | null;
   shooting: number | null;
+  run8m: number | null;
+  run16m: number | null;
+  plank: number | null;
+  pushUps20s: number | null;
+  backStrength: number | null;
   member: { id: string; firstName: string; lastName: string };
   team: { id: string; name: string } | null;
 }

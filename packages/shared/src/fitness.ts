@@ -13,14 +13,20 @@ export type FitnessDisciplineKey =
   | 'medicineBallThrow'
   | 'juggling'
   | 'passesRunning'
-  | 'shooting';
+  | 'shooting'
+  | 'run8m'
+  | 'run16m'
+  | 'plank'
+  | 'pushUps20s'
+  | 'backStrength';
 
-export type FitnessCategory = 'SILOVE' | 'VYTRVALOSTNE' | 'TECHNICKE';
+export type FitnessCategory = 'SILOVE' | 'VYTRVALOSTNE' | 'TECHNICKE' | 'MLADEZNICKE';
 
 export const FITNESS_CATEGORIES: Array<{ key: FitnessCategory; label: string }> = [
   { key: 'SILOVE', label: 'Silové' },
   { key: 'VYTRVALOSTNE', label: 'Vytrvalostné' },
   { key: 'TECHNICKE', label: 'Technické' },
+  { key: 'MLADEZNICKE', label: 'Mládežnícke' },
 ];
 
 export interface FitnessDiscipline {
@@ -62,6 +68,11 @@ export const FITNESS_DISCIPLINES: FitnessDiscipline[] = [
   count('juggling', 'Juggling – nožičky', 'dotykov', 'TECHNICKE', 5000),
   count('passesRunning', 'Prihrávky v behu', 'úspešných', 'TECHNICKE', 200),
   count('shooting', 'Strelba (presnosť)', 'zásahov', 'TECHNICKE', 100),
+  time('run8m', 'Beh 8 m', 'MLADEZNICKE'),
+  time('run16m', 'Beh 16 m', 'MLADEZNICKE'),
+  decimal('plank', 'Plank', 's', 'MLADEZNICKE', 1800),
+  count('pushUps20s', 'Kliky za 20 s', 'počet', 'MLADEZNICKE', 100),
+  decimal('backStrength', 'Sila chrbta', 'kg', 'MLADEZNICKE', 400),
 ];
 
 export const FITNESS_DISCIPLINE_KEYS = FITNESS_DISCIPLINES.map((d) => d.key);
@@ -85,6 +96,11 @@ export interface FitnessTestLike {
   juggling: number | null;
   passesRunning: number | null;
   shooting: number | null;
+  run8m: number | null;
+  run16m: number | null;
+  plank: number | null;
+  pushUps20s: number | null;
+  backStrength: number | null;
 }
 
 /** Overí hodnotu disciplíny; vráti text chyby alebo null, ak je v poriadku. */

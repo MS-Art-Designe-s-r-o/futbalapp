@@ -1182,6 +1182,12 @@ model FitnessTest {
   passesRunning     Int?
   /// Strelba (presnosť) — počet zásahov
   shooting          Int?
+  /// Mládežnícke testy: beh 8 m a 16 m (s), plank (s výdrž), kliky za 20 s (počet), sila chrbta (kg)
+  run8m             Float?
+  run16m            Float?
+  plank             Float?
+  pushUps20s        Int?
+  backStrength      Float?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
