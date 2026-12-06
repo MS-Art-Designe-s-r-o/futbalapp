@@ -16,7 +16,7 @@ export interface UpcomingEvent {
   _count?: { photos: number; videos: number };
 }
 
-const KINDS: Record<string, { label: string; color: string }> = {
+export const KINDS: Record<string, { label: string; color: string }> = {
   MATCH: { label: 'Zápas', color: '#ff8a5c' },
   TRAINING: { label: 'Tréning', color: '#c8f567' },
   TOURNAMENT: { label: 'Turnaj', color: '#ffd24d' },

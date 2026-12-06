@@ -25,6 +25,7 @@ import { MediaBadge } from '@/components/video-icon';
 import { ParentMeetingIcon, TrainingIcon, trainingLabel } from '@/components/training-icon';
 import { JerseyBadges, JerseyIcon, JerseyPicker, type JerseyColor } from '@/components/jersey';
 import { PitchPicker, TournamentInfoFields } from '@/components/pitch-picker';
+import { KINDS } from '@/components/upcoming-events';
 import { ParentMeetingModal } from '@/components/parent-meeting-modal';
 
 interface Team {
@@ -427,7 +428,7 @@ export default function EventsPage() {
       {view === 'list' ? (
         <>
           <GreetingsList greetings={greetings} />
-          <EventList tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} title="Najbližšie" events={grouped.upcoming} empty="Žiadne naplánované udalosti." />
+          <UpcomingDayCards tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} events={grouped.upcoming} />
           {grouped.past.length > 0 && <EventList tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} title="Odohrané" events={grouped.past.slice(0, 20)} empty="" />}
         </>
       ) : (
@@ -612,6 +613,164 @@ function EventList({
             );
           })}
         </ul>
+      )}
+    </section>
+  );
+}
+
+const DAY_FILTERS: Array<{ key: string; label: string; match: (e: EventItem) => boolean }> = [
+  { key: 'ALL', label: 'Všetko', match: () => true },
+  { key: 'MATCH', label: 'Zápasy', match: (e) => !!e.match },
+  { key: 'TRAINING', label: 'Tréningy', match: (e) => e.type === 'TRAINING' },
+  { key: 'TOURNAMENT', label: 'Turnaje', match: (e) => e.type === 'TOURNAMENT' },
+  { key: 'OTHER', label: 'Ostatné', match: (e) => !e.match && e.type !== 'TRAINING' && e.type !== 'TOURNAMENT' },
+];
+const DAYS_PAGE = 12;
+
+/** Najbližšie udalosti ako karty dní (rovnaký štýl ako narodeniny a meniny); zobrazia sa len dni s udalosťami. */
+function UpcomingDayCards({
+  tournamentTitles,
+  me,
+  nominated,
+  events,
+}: {
+  tournamentTitles: Map<string, string>;
+  me: Me | null;
+  nominated: Set<string>;
+  events: EventItem[];
+}) {
+  const [filter, setFilter] = useState('ALL');
+  const [shown, setShown] = useState(DAYS_PAGE);
+  const today = todayIsoBratislava();
+  const f = DAY_FILTERS.find((x) => x.key === filter) ?? DAY_FILTERS[0]!;
+  const days = useMemo(() => {
+    const byDay = new Map<string, EventItem[]>();
+    for (const e of events.filter(f.match)) {
+      const k = e.startAt.slice(0, 10);
+      byDay.set(k, [...(byDay.get(k) ?? []), e]);
+    }
+    return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [events, f]);
+
+  return (
+    <section>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h2 className="font-semibold text-club-800">Najbližšie</h2>
+        <div className="ml-auto flex flex-wrap gap-1.5">
+          {DAY_FILTERS.map((x) => (
+            <button
+              key={x.key}
+              type="button"
+              onClick={() => setFilter(x.key)}
+              className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${filter === x.key ? 'border-[var(--lime)] bg-[var(--lime)] text-[#0d1718]' : 'border-club-100 text-gray-500 hover:bg-club-50'}`}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {days.length === 0 ? (
+        <Card className="text-sm text-gray-500">Žiadne naplánované udalosti.</Card>
+      ) : (
+        <>
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
+            {days.slice(0, shown).map(([date, items]) => {
+              const isToday = date === today;
+              const d = new Date(`${date}T00:00:00Z`);
+              return (
+                <div key={date} className={`overflow-hidden rounded-xl border bg-white ${isToday ? 'border-[var(--lime)] shadow-[0_0_24px_#c8f56744]' : 'border-club-100'}`}>
+                  <div className={`flex items-baseline gap-2 px-3.5 py-2.5 ${isToday ? 'bg-[var(--lime)] text-[#0d1718]' : 'bg-club-50'}`}>
+                    <b className="text-3xl font-bold leading-none tabular-nums">{d.getUTCDate()}.{d.getUTCMonth() + 1}.</b>
+                    <span className="text-xs uppercase tracking-wider opacity-70">{d.toLocaleDateString('sk-SK', { timeZone: 'UTC', weekday: 'short' })}</span>
+                    {isToday && <span className="ml-auto rounded bg-[#0d1718] px-2 py-0.5 text-xs font-bold tracking-widest text-[var(--lime)]">DNES</span>}
+                  </div>
+                  <ul>
+                    {items.map((e) => {
+                      const k = KINDS[e.type] ?? KINDS.CLUB_EVENT!;
+                      const href = eventHref(me, e);
+                      const audience = audienceLabel(e);
+                      const badges = extraBadges(e, tournamentTitles);
+                      const nom = !!e.match && nominated.has(e.match.id);
+                      const body = (
+                        <div className="flex gap-2.5 px-3 py-2.5">
+                          <span className="w-11 shrink-0 pt-0.5 text-xl font-bold leading-none tabular-nums text-club-900">{formatEventTimeSk(e.startAt)}</span>
+                          <span className="min-w-0 flex-1 leading-tight">
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest" style={{ color: k.color }}>
+                                {e.type === 'TRAINING' && <TrainingIcon goalkeeper={!!e.team?.isGoalkeeperGroup} size={16} />}
+                                {e.type === 'PARENT_MEETING' && <ParentMeetingIcon size={16} />}
+                                {typeLabel(e)}
+                                {e.match ? ` · ${e.match.isHome ? 'doma' : 'vonku'}` : ''}
+                              </span>
+                              {e.team && (
+                                <span className="rounded px-1.5 py-px text-xs font-extrabold" style={{ background: k.color, color: '#0d1718' }}>
+                                  {compactTeam(e.team.name)}
+                                </span>
+                              )}
+                              {e.type === 'TRAINING' && canManage(me) && <MediaBadge photos={e._count?.photos} videos={e._count?.videos} size={14} />}
+                              {e.recurrenceGroupId && <span className="text-[11px] text-gray-500">séria</span>}
+                            </span>
+                            {e.match ? (
+                              <MatchTeams e={e} />
+                            ) : (
+                              <b className="mt-1 flex items-center gap-1.5 text-sm text-club-900">
+                                {e.logoUrl && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={e.logoUrl} alt="" className="h-6 w-6 shrink-0 rounded-full object-contain" />
+                                )}
+                                {e.title}
+                              </b>
+                            )}
+                            {e.match && (
+                              <span className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
+                                <JerseyBadges colors={e.match.jerseyColors} />
+                                Zraz: {formatEventTimeSk(matchMeetTime(e)!)}
+                              </span>
+                            )}
+                            {(badges.length > 0 || nom) && (
+                              <span className="mt-1 flex flex-wrap gap-1">
+                                {badges.map((b) => (
+                                  <span key={b} className="rounded bg-amber-100 px-1.5 py-px text-[11px] font-medium text-amber-800">{b}</span>
+                                ))}
+                                {nom && <span className="rounded bg-green-100 px-1.5 py-px text-[11px] font-medium text-green-700">Nominovaný</span>}
+                              </span>
+                            )}
+                            {audience && <span className="mt-1 block text-xs text-club-700">Pre: {audience}</span>}
+                            {(e.location || e.address) && (
+                              <small className="mt-1 block text-xs text-gray-500">
+                                {e.location}
+                                {e.location && e.address ? ' · ' : ''}
+                                {e.address}
+                              </small>
+                            )}
+                          </span>
+                        </div>
+                      );
+                      return (
+                        <li key={e.id} className="border-t border-club-100" style={{ borderLeft: `4px solid ${k.color}` }}>
+                          {href ? (
+                            <Link href={href} className="block hover:bg-club-50">
+                              {body}
+                            </Link>
+                          ) : (
+                            body
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          {days.length > shown && (
+            <div className="mt-3 text-center">
+              <Button type="button" onClick={() => setShown(shown + DAYS_PAGE)}>
+                Zobraziť ďalšie dni ({days.length - shown})
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
