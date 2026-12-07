@@ -6,7 +6,7 @@
 #   chmod 600 .env
 #   docker compose --env-file .env up -d --build
 #
-# Premenné (POSTGRES_PASSWORD, JWT_SECRET, voliteľne RESEND_*) sú v infra/.env.
+# Premenné (POSTGRES_PASSWORD, JWT_SECRET, voliteľne SMTP_*) sú v infra/.env.
 services:
   postgres:
     image: postgres:16-alpine
@@ -36,7 +36,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET je povinný}
       CORS_ORIGIN: https://fkknv.sk
       EMAIL_FROM: ${EMAIL_FROM:-FK Košická Nová Ves <noreply@fkknv.sk>}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # SMTP Websupport (noreply@fkknv.sk) — e-maily idú cez frontu (max 250/h, 2000/deň)
+      SMTP_HOST: ${SMTP_HOST:-smtp.m1.websupport.sk}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-noreply@fkknv.sk}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_LIMIT_HOUR: ${EMAIL_LIMIT_HOUR:-250}
+      EMAIL_LIMIT_DAY: ${EMAIL_LIMIT_DAY:-2000}
       # Bankový účet klubu pre e-maily s predpismi — voliteľné
       # účet klubu pre e-maily s predpismi (dá sa prepísať v infra/.env)
       CLUB_IBAN: ${CLUB_IBAN:-SK7702000000000062639512}

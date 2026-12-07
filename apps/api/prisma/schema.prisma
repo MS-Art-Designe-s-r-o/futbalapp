@@ -1420,3 +1420,29 @@ model ClubSetting {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+/// Fronta odchádzajúcich e-mailov (SMTP Websupport) — limit 250/h a 2000/deň (počítané na príjemcov)
+model EmailQueue {
+  id          String    @id @default(cuid())
+  to          String[]
+  subject     String
+  html        String
+  replyTo     String?
+  /// PENDING | SENT | FAILED
+  status      String    @default("PENDING")
+  attempts    Int       @default(0)
+  lastError   String?
+  /// počet príjemcov — z toho sa počíta limit
+  recipients  Int
+  nextAttempt DateTime  @default(now())
+  /// upozornenie pre adminov o neodoslaných e-mailoch (pri jeho zlyhaní sa už ďalšie neposiela)
+  isAlert       Boolean @default(false)
+  /// admini už boli upozornení na zlyhanie tohto e-mailu
+  adminNotified Boolean @default(false)
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, nextAttempt])
+  @@index([sentAt])
+  @@index([status, adminNotified])
+}

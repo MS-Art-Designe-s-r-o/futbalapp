@@ -70,7 +70,7 @@ Testy a build celého monorepa: `pnpm test`, `pnpm build`.
 | PDF podklad pre športový príspevok (§ 152b ZP) — web na stiahnutie | ✅ hotové |
 | Futbalnet sync plánu zápasov (adaptér + týždenný cron + manuálny import) | ✅ hotové |
 | Exporty do Excelu: členovia, platby, dochádzka (matica + účasť %) | ✅ hotové |
-| E-mail ako druhý kanál upomienok (Resend, dev fallback do logu) | ✅ hotové |
+| E-mail ako druhý kanál upomienok (SMTP Websupport s frontou, dev fallback do logu) | ✅ hotové |
 | WebSocket chat (realtime, join s overením členstva) — web aj mobil | ✅ hotové |
 | Zostáva: nasadenie na fkknv.sk, EAS build + publikácia do store-ov | 🔜 (pozri docs/05, Fáza 6) |
 

@@ -69,7 +69,7 @@ chmod 600 .env
 ```
 
 `JWT_SECRET` vygenerujete napr.: `openssl rand -base64 48`.
-`RESEND_API_KEY` sa dá doplniť neskôr (bez neho appka funguje, e-maily sa len logujú).
+`SMTP_PASSWORD` (heslo schránky noreply@fkknv.sk na Websupporte) sa dá doplniť neskôr (bez neho appka funguje, e-maily sa len logujú).
 Účet klubu v e-mailoch s predpismi poplatkov (VÚB, 62639-512/0200, IBAN SK77 0200 0000 0000 6263 9512) je predvolený v `infra/docker-compose.yml`; prepísať ho možno v `infra/.env` cez `CLUB_IBAN`, `CLUB_ACCOUNT_NUMBER`, `CLUB_BANK_NAME`, `CLUB_ACCOUNT_NAME`. Ak je `CLUB_IBAN` prázdny, e-mail napíše „Číslo účtu vám oznámi klub“.
 
 ---
@@ -171,4 +171,4 @@ docker compose logs -f api        # migrácie prebehnú automaticky
 - [ ] `https://fkknv.sk` — registrácia, login, chat (WebSocket), PDF príspevok fungujú
 - [ ] Admin heslo zmenené zo seed hodnoty; `infra/.env` má práva 600
 - [ ] Prvá záloha DB existuje a obnova otestovaná
-- [ ] (voliteľné) Resend doména overená, `RESEND_API_KEY` doplnený, upomienka otestovaná
+- [ ] (voliteľné) `SMTP_PASSWORD` pre noreply@fkknv.sk doplnený, upomienka otestovaná
