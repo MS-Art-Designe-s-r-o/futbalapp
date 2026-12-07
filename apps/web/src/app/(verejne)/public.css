@@ -142,4 +142,28 @@ a.cal-ev:hover{filter:brightness(1.25)}
 &[data-season="autumn"] header{background:linear-gradient(180deg,#35190c,#241108);border-bottom-color:#c9702e}
 &[data-season="autumn"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#ffd1a0,#ff9a3c,transparent);opacity:.9}
 &[data-season="autumn"]{--lime:#ff9a3c}
+
+/* Prepínač Najbližšie / Mesiac a karty dní (ako v portáli) */
+.view-switch{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:0 0 20px}
+.view-switch a{padding:8px 16px;font-size:12px;font-weight:700;color:var(--muted)}
+.view-switch a.active{background:var(--blue);color:#fff}
+.day-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));align-items:start}
+.day-card{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
+.day-card.today{border-color:var(--lime);box-shadow:0 0 24px #c8f56744}
+.day-card>.day-head{display:flex;align-items:baseline;gap:8px;padding:10px 14px;background:#0d161d}
+.day-card.today>.day-head{background:var(--lime);color:#0d1718}
+.day-card>.day-head b{font:700 30px/1 var(--head);font-variant-numeric:tabular-nums}
+.day-card>.day-head span{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.7}
+.day-card>.day-head em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;letter-spacing:.12em;background:#0d1718;color:var(--lime);padding:2px 8px;border-radius:4px}
+.day-card ul{list-style:none;margin:0;padding:0}
+.day-card li{border-top:1px solid var(--line);border-left:4px solid}
+.day-card li>a{display:flex;gap:10px;padding:10px 12px;color:inherit}
+.day-card li>a:hover{background:#1a2832}
+.dc-time{width:46px;flex:none;font:700 22px/1 var(--head);font-variant-numeric:tabular-nums;padding-top:2px}
+.dc-body{min-width:0;flex:1;line-height:1.25}
+.dc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dc-kind{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.dc-team{font-size:12px;font-weight:800;color:#0d1718;padding:1px 6px;border-radius:4px}
+.dc-title{display:block;margin-top:4px;font-size:14px}
+.dc-body small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
 }

@@ -5,6 +5,7 @@ export interface CalendarState {
   tim?: string; // categoryCode lowercase
   tym?: string; // teamId družstva v kategórii
   mesiac: string; // YYYY-MM
+  zobr?: 'mesiac'; // bez hodnoty = Najbližšie
 }
 
 export function calendarHref(s: CalendarState): string {
@@ -12,7 +13,10 @@ export function calendarHref(s: CalendarState): string {
   if (s.typ) p.set('typ', s.typ);
   if (s.tim) p.set('tim', s.tim);
   if (s.tim && s.tym) p.set('tym', s.tym);
-  p.set('mesiac', s.mesiac);
+  if (s.zobr) {
+    p.set('zobrazenie', 'mesiac');
+    p.set('mesiac', s.mesiac);
+  }
   return `/kalendar?${p.toString()}`;
 }
 
