@@ -125,6 +125,8 @@ model Member {
   supportMovement Boolean     @default(false)
   /// číslo dresu hráča (0–99), zobrazuje sa na verejnej karte hráča
   jerseyNumber   Int?
+  /// kedy sme rodičov naposledy požiadali o číslo dresu (ochrana pred opakovaným posielaním)
+  jerseyRequestedAt DateTime?
   /// brankár — doplnková funkcia hráča (štítok/filter, bez zmeny práv)
   isGoalkeeper   Boolean      @default(false)
   /// postavenie hráča (kód z PLAYER_POSITIONS, napr. CB)

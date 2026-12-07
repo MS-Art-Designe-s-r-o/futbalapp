@@ -140,6 +140,7 @@ function MembersTable() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<MemberRow | null>(null);
   const [creating, setCreating] = useState(false);
+  const [jerseyAsk, setJerseyAsk] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [importing, setImporting] = useState(false);
   const [issfBusy, setIssfBusy] = useState(false);
@@ -351,6 +352,11 @@ function MembersTable() {
             Skryť neaktívnych
           </label>
         </div>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={() => setJerseyAsk(true)}>
+            📣 Vypýtať čísla dresov
+          </Button>
+        </div>
         {staff && (
           <div className="flex gap-2">
             <input
@@ -406,6 +412,8 @@ function MembersTable() {
           </div>
         </Card>
       )}
+
+      {jerseyAsk && <JerseyRequestModal teams={teams.filter((t) => !t.isGoalkeeperGroup)} onClose={() => setJerseyAsk(false)} />}
 
       {issfPreview && (
         <Modal open onClose={() => setIssfPreview(null)} title="Synchronizácia z ISSF">
@@ -1153,6 +1161,7 @@ function MemberModal({
         <div>
           <label className={labelCls}>Číslo dresu (voliteľné)</label>
           <input type="number" min={0} max={99} step={1} value={jersey} onChange={(e) => setJersey(e.target.value)} className={inputCls} placeholder="napr. 10" />
+          {member && <AskParentButton memberId={member.id} />}
         </div>
 
         {/* Konto na prihlásenie */}
@@ -1719,5 +1728,133 @@ export default function MembersPage() {
         <MembersTable />
       </Suspense>
     </div>
+  );
+}
+
+
+/** Jednému hráčovi: pošle rodičom žiadosť o číslo dresu (push + e-mail). */
+function AskParentButton({ memberId }: { memberId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function ask() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await api<{ members: number; skippedRecent: number; noRecipient: number }>('/members/jersey-request', {
+        method: 'POST',
+        body: JSON.stringify({ scope: 'members', memberIds: [memberId], force: true }),
+      });
+      setMsg(r.members ? 'Žiadosť sme poslali rodičom.' : r.noRecipient ? 'Hráč nemá priradeného rodiča s kontom.' : 'Žiadosť sa neodoslala.');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Odoslanie zlyhalo');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-1.5 flex items-center gap-2">
+      <button type="button" onClick={ask} disabled={busy} className="text-xs font-semibold text-club-700 underline disabled:opacity-50">
+        {busy ? 'Posielam…' : 'Požiadať rodiča o číslo'}
+      </button>
+      {msg && <span className="text-xs text-gray-500">{msg}</span>}
+    </div>
+  );
+}
+
+/** Hromadná žiadosť rodičom o číslo dresu: všetci / družstvo; vždy najprv ukáže, koľkým pôjde. */
+function JerseyRequestModal({ teams, onClose }: { teams: Team[]; onClose: () => void }) {
+  const [scope, setScope] = useState<'all' | 'team'>('all');
+  const [teamId, setTeamId] = useState('');
+  const [withNumber, setWithNumber] = useState(false);
+  const [force, setForce] = useState(false);
+  const [count, setCount] = useState<{ members: number; skippedRecent: number; noRecipient: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (scope === 'team' && !teamId && teams[0]) setTeamId(teams[0].id);
+  }, [scope, teamId, teams]);
+
+  const body = (dryRun: boolean) =>
+    JSON.stringify({ scope, ...(scope === 'team' ? { teamId } : {}), includeWithNumber: withNumber, force, dryRun });
+
+  useEffect(() => {
+    if (scope === 'team' && !teamId) return;
+    setCount(null);
+    api<{ members: number; skippedRecent: number; noRecipient: number }>('/members/jersey-request', { method: 'POST', body: body(true) })
+      .then(setCount)
+      .catch((e) => setError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope, teamId, withNumber, force]);
+
+  async function send() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ members: number; emailsSent: number }>('/members/jersey-request', { method: 'POST', body: body(false) });
+      setDone(`Žiadosť sme poslali rodičom ${r.members} hráčov (e-mailov: ${r.emailsSent}).`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Odoslanie zlyhalo');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Vypýtať čísla dresov">
+      <div className="space-y-4 text-sm">
+        <p className="text-gray-500">
+          Rodičom odošleme upozornenie do aplikácie a e-mail s prosbou, aby v portáli (Klub → Číslo dresu) zadali a potvrdili číslo dresu dieťaťa.
+          Číslo sa pri zadaní automaticky skontroluje, aby sa v družstve neopakovalo.
+        </p>
+        <div className="space-y-2">
+          <label className="flex items-center gap-2">
+            <input type="radio" checked={scope === 'all'} onChange={() => setScope('all')} /> Všetci rodičia
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" checked={scope === 'team'} onChange={() => setScope('team')} /> Len družstvo
+            {scope === 'team' && (
+              <select value={teamId} onChange={(e) => setTeamId(e.target.value)} className="rounded border border-gray-300 px-2 py-1">
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </label>
+        </div>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={withNumber} onChange={(e) => setWithNumber(e.target.checked)} /> Aj hráčom, ktorí už číslo majú
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /> Poslať aj tým, ktorých sme žiadali za posledné 3 dni
+        </label>
+        <div className="rounded border-l-4 border-yellow-400 bg-club-50 p-3">
+          {count ? (
+            <>
+              Žiadosť dostanú rodičia <b>{count.members}</b> hráčov.
+              {count.skippedRecent > 0 && <> Preskočených (nedávno oslovení): {count.skippedRecent}.</>}
+              {count.noRecipient > 0 && <> Bez priradeného rodiča: {count.noRecipient}.</>}
+            </>
+          ) : (
+            'Zisťujem príjemcov…'
+          )}
+        </div>
+        {done && <p className="font-semibold text-green-700">{done}</p>}
+        {error && <p className="text-red-600">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            {done ? 'Zavrieť' : 'Zrušiť'}
+          </Button>
+          {!done && (
+            <Button onClick={send} disabled={busy || !count || count.members === 0}>
+              {busy ? 'Odosielam…' : `Odoslať žiadosť (${count?.members ?? 0})`}
+            </Button>
+          )}
+        </div>
+      </div>
+    </Modal>
   );
 }

@@ -520,3 +520,21 @@ export const CLUB_DOCUMENT_MAX_BYTES = 15 * 1024 * 1024;
 
 /** Rodič/hráč zadáva číslo dresu (0–99); null = zrušiť. */
 export const setJerseyNumberSchema = z.object({ jerseyNumber: z.number().int().min(0).max(99).nullable() }).strict();
+
+/** Žiadosť rodičom o číslo dresu: všetci / družstvo / vybraní hráči. */
+export const jerseyRequestSchema = z
+  .object({
+    scope: z.enum(['all', 'team', 'members']),
+    teamId: z.string().min(1).optional(),
+    memberIds: z.array(z.string().min(1)).max(500).optional(),
+    /// aj hráčov, ktorí už číslo majú (predvolene len bez čísla)
+    includeWithNumber: z.boolean().optional(),
+    /// poslať aj tým, ktorých sme žiadali v posledných 3 dňoch
+    force: z.boolean().optional(),
+    /// len spočítať príjemcov, nič neposielať
+    dryRun: z.boolean().optional(),
+  })
+  .strict()
+  .refine((v) => v.scope !== 'team' || !!v.teamId, { message: 'Vyberte družstvo' })
+  .refine((v) => v.scope !== 'members' || (v.memberIds?.length ?? 0) > 0, { message: 'Vyberte aspoň jedného hráča' });
+export type JerseyRequestInput = z.infer<typeof jerseyRequestSchema>;

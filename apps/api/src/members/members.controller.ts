@@ -21,11 +21,14 @@ import {
   createMemberSchema,
   publicConsentSchema,
   setJerseyNumberSchema,
+  jerseyRequestSchema,
+  type JerseyRequestInput,
   type CoachUpdateMemberInput,
   type CreateMemberInput, type PublicConsentInput,
 } from '@fkknv/shared';
 import { stripRegistrationForCoach } from './registration-visibility';
 import { MembersService } from './members.service';
+import { JerseyRequestService } from './jersey-request.service';
 import { Roles } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
@@ -34,7 +37,10 @@ import { ZodValidationPipe } from '../common/zod.pipe';
 
 @Controller('members')
 export class MembersController {
-  constructor(private readonly membersService: MembersService) {}
+  constructor(
+    private readonly membersService: MembersService,
+    private readonly jerseyRequests: JerseyRequestService,
+  ) {}
 
   @Get()
   @Roles('ADMIN', 'MANAGER', 'COACH')
@@ -69,6 +75,13 @@ export class MembersController {
   @Roles('ADMIN', 'MANAGER', 'COACH', 'PLAYER', 'PARENT')
   registrationCards(@CurrentUser() user: AuthUser) {
     return this.membersService.registrationCards(user);
+  }
+
+  /** Žiadosť rodičom o číslo dresu dieťaťa (push + e-mail): všetci / družstvo / vybraní hráči. dryRun = len počty. */
+  @Post('jersey-request')
+  @Roles('ADMIN', 'MANAGER', 'COACH')
+  requestJerseyNumbers(@CurrentUser() user: AuthUser, @Body(new ZodValidationPipe(jerseyRequestSchema)) body: JerseyRequestInput) {
+    return this.jerseyRequests.send(body, user);
   }
 
   /** Moje deti / hráč s číslom dresu (rodič, hráč). */
