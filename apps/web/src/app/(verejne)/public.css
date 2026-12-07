@@ -110,7 +110,6 @@ nav.club-tabs a.active:after{display:none}
 .detail-row b{text-align:right}
 .map-toggle{margin-top:12px}
 .map-frame{display:block;width:100%;height:320px;border:1px solid var(--line);margin-top:12px;background:#0000}
-}
 
 /* Mesačná mriežka kalendára (ako v portáli); pod 900px ju nahrádza zoznam */
 .cal-wrap{margin-bottom:8px}
@@ -129,3 +128,18 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .cal-ev b{font-weight:700;font-variant-numeric:tabular-nums}
 .cal-only-mobile{display:none}
 @media(max-width:900px){.cal-wrap{display:none}.cal-only-mobile{display:block}}
+
+/* Sezónna téma (zima / jar / leto / jeseň) — rovnaké farby ako v portáli; zapína ju data-season na .fk-pub */
+&[data-season="winter"] header{border-bottom-color:#8fbfe8;box-shadow:0 1px 18px #a9dcff44}
+&[data-season="winter"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff,#a9dcff,#fff,transparent);opacity:.85}
+&[data-season="winter"] .page-top{background:radial-gradient(ellipse at 70% 0,#1b3a5c 0,transparent 60%),var(--bg)}
+&[data-season="winter"]{--lime:#cfeaff}
+&[data-season="spring"] header{background:linear-gradient(180deg,#12351f,#0c2415);border-bottom-color:#5fbf7a}
+&[data-season="spring"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff,#ffb3d1,#a8e68a,transparent);opacity:.9}
+&[data-season="spring"]{--lime:#a8e68a}
+&[data-season="summer"] header{background:linear-gradient(90deg,#a83a24,#8e2b62 55%,#27336e);border-bottom-color:#ff9f7a}
+&[data-season="summer"]{--lime:#ff9f7a}
+&[data-season="autumn"] header{background:linear-gradient(180deg,#35190c,#241108);border-bottom-color:#c9702e}
+&[data-season="autumn"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#ffd1a0,#ff9a3c,transparent);opacity:.9}
+&[data-season="autumn"]{--lime:#ff9a3c}
+}

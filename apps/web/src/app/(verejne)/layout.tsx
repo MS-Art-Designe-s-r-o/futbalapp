@@ -5,6 +5,8 @@ import './public.css';
 import { SITE_NAME, SITE_URL } from '@/lib/verejne/site';
 import PublicHeader from '@/components/verejne/PublicHeader';
 import PublicFooter from '@/components/verejne/PublicFooter';
+import { SeasonFall } from '@/components/season-effects';
+import { getSeason } from '@/lib/verejne/public-api';
 
 const body = Barlow({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700', '800'], display: 'swap' });
 const head = Barlow_Condensed({ subsets: ['latin', 'latin-ext'], weight: ['500', '600', '700', '800', '900'], display: 'swap' });
@@ -17,10 +19,12 @@ export const metadata: Metadata = {
 };
 
 /** Verejný web. Všetky štýly sú scoped pod `.fk-pub` (public.css), takže neovplyvnia portál. */
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const season = await getSeason();
   const fonts = { '--head': `${head.style.fontFamily}, 'Arial Narrow', Impact, sans-serif`, '--body': `${body.style.fontFamily}, Arial, sans-serif` } as CSSProperties;
   return (
-    <div className="fk-pub" style={fonts}>
+    <div className="fk-pub" style={fonts} data-season={season?.toLowerCase()}>
+      {season && <SeasonFall season={season} />}
       <a className="skip-link" href="#obsah">Preskočiť na obsah</a>
       <PublicHeader />
       <main id="obsah" tabIndex={-1}>{children}</main>

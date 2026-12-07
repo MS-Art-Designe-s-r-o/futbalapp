@@ -10,6 +10,7 @@ import type {
   PublicSquadDto,
   PublicTeamsDto,
 } from '@fkknv/shared';
+import type { ThemeSeason } from '@fkknv/shared';
 
 /**
  * Server-side klient verejného API (GET /api/v1/public/*), bez tokenu.
@@ -133,3 +134,13 @@ export function publicApiUrl(path: string): string {
 
 /** Absolútna URL fotky pre BROWSER (photoUrl = '/api/v1/public/players/:id/photo'). */
 export const publicPhotoSrc = publicApiUrl;
+
+/** Aktuálna sezónna téma webu (null = žiadna). Pri chybe API vráti null — téma nikdy nezhodí stránku. */
+export async function getSeason(): Promise<ThemeSeason | null> {
+  try {
+    const d = await request<{ season: ThemeSeason | null }>('/theme');
+    return d?.season ?? null;
+  } catch {
+    return null;
+  }
+}

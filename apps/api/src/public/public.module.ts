@@ -3,6 +3,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { PublicController } from './public.controller';
 import { PublicService } from './public.service';
+import { ThemeService } from '../theme/theme.service';
 
 /** Privátna/loopback adresa (docker sieť, localhost). */
 export function isPrivateAddress(ip: string | undefined): boolean {
@@ -32,6 +33,6 @@ export function isInternalRequest(req: Pick<Request, 'headers' | 'socket'>): boo
     }),
   ],
   controllers: [PublicController],
-  providers: [PublicService, ThrottlerGuard],
+  providers: [PublicService, ThemeService, ThrottlerGuard],
 })
 export class PublicModule {}

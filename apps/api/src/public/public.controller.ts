@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { Public } from '../auth/public.decorator';
 import { PublicService } from './public.service';
 import { documentFileHeaders } from './public.mapper';
+import { ThemeService } from '../theme/theme.service';
 
 const CACHE_60 = 'public, max-age=60';
 
@@ -15,7 +16,18 @@ const CACHE_60 = 'public, max-age=60';
 @UseGuards(ThrottlerGuard)
 @Controller('public')
 export class PublicController {
-  constructor(private readonly publicService: PublicService) {}
+  constructor(
+    private readonly publicService: PublicService,
+    private readonly theme: ThemeService,
+  ) {}
+
+  /** Sezónna téma webu (rovnaké nastavenie ako v portáli): zima / jar / leto / jeseň alebo null. */
+  @Get('theme')
+  @Header('Cache-Control', CACHE_60)
+  async themeSeason() {
+    const { season } = await this.theme.current();
+    return { season };
+  }
 
   @Get('teams')
   @Header('Cache-Control', CACHE_60)
