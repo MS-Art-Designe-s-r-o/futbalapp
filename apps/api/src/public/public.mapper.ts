@@ -25,7 +25,7 @@ export const TEAM_CATEGORY_SELECT = { code: true, name: true, sortOrder: true } 
 export const SQUAD_MEMBER_SELECT = {
   id: true,
   firstName: true,
-  lastName: true,
+  publicProfileConsent: true,
   publicPhotoConsent: true,
   photo: { select: { id: true } },
 } as const;

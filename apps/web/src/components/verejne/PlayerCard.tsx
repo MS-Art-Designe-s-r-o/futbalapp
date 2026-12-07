@@ -2,21 +2,21 @@ import Image from 'next/image';
 import type { PublicPlayerDto } from '@fkknv/shared';
 import { publicPhotoSrc } from '@/lib/verejne/public-api';
 
-/** Verejná karta hráča: iba meno a priezvisko; fotka LEN ak existuje photoUrl, inak neutrálna silueta. */
-export default function PlayerCard({ player }: { player: PublicPlayerDto }) {
-  const name = `${player.firstName} ${player.lastName}`;
+/** Verejná karta hráča: iba krstné meno, družstvo a znak klubu; fotka LEN ak existuje photoUrl (súhlas), inak silueta. */
+export default function PlayerCard({ player, teamName }: { player: PublicPlayerDto; teamName: string }) {
   return (
-    <article className="player" aria-label={name}>
+    <article className={`pcard${player.photoUrl ? ' has-photo' : ''}`} aria-label={player.firstName}>
       {player.photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="portrait-img" src={publicPhotoSrc(player.photoUrl)} alt={name} width={300} height={400} loading="lazy" decoding="async" />
+        <img className="pcard-img" src={publicPhotoSrc(player.photoUrl)} alt={player.firstName} width={300} height={400} loading="lazy" decoding="async" />
       ) : (
-        <span className="portrait ph" aria-hidden="true" />
+        <span className="pcard-ph" aria-hidden="true" />
       )}
-      <Image className="mini-logo" src="/logo.png" alt="" width={22} height={35} />
-      <span className="player-name">
+      <span className="pcard-tag">{teamName.replace(/\s+/g, ' ')}</span>
+      <Image className="pcard-crest" src="/logo.png" alt="" width={20} height={32} />
+      <span className="pcard-name">
         <b>{player.firstName}</b>
-        {player.lastName}
+        <small>FK Košická Nová Ves</small>
       </span>
     </article>
   );

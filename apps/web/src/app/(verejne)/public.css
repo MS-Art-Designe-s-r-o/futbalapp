@@ -170,10 +170,18 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .join-banner h2{color:#fff}
 .join-banner p{color:#dbe7ff}
 
-/* Krstné mená hráčov po družstvách */
-.name-lists{display:grid;gap:14px;margin:0 0 28px}
-.name-list{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:14px 18px}
-.name-list h3{font:700 26px/1 var(--head);margin:0 0 8px}
-.name-list h3 small{font:500 13px var(--body);color:var(--muted)}
-.name-list p{margin:0;line-height:1.7;font-size:15px}
+/* Karta hráča (krstné meno, družstvo, znak) */
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:14px}
+.pcard{position:relative;aspect-ratio:3/4;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#17283a,#0d161d 70%);display:flex;flex-direction:column;justify-content:flex-end;padding:12px;min-width:0}
+.pcard.has-photo{border-color:var(--lime);box-shadow:0 0 22px #c8f56733}
+.pcard-ph{position:absolute;inset:0;background:radial-gradient(circle at 50% 34%,#3d566a 0 15%,transparent 15.5%),radial-gradient(ellipse at 50% 82%,#3d566a 0 33%,transparent 33.5%);opacity:.55}
+.pcard-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.pcard:after{content:'';position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(0deg,#080e13ee,transparent)}
+.pcard>*{position:relative;z-index:1}
+.pcard>.pcard-ph,.pcard>.pcard-img{position:absolute}
+.pcard-tag{position:absolute!important;top:10px;left:10px;font:800 12px var(--head);letter-spacing:.08em;background:var(--lime);color:#0d1718;padding:2px 7px;border-radius:4px}
+.pcard.has-photo .pcard-tag{background:var(--blue);color:#fff}
+.pcard-crest{position:absolute!important;top:10px;right:10px;width:20px;height:auto;opacity:.9}
+.pcard-name b{display:block;font:800 26px/1 var(--head);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.pcard-name small{display:block;font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.06em;text-transform:uppercase}
 }

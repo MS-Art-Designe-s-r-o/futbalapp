@@ -39,7 +39,6 @@ export default async function MuzstvoPage({ params, searchParams }: { params: Pa
   const team = cat.teams.find((t) => t.id === timParam) ?? cat.teams[0];
 
   const squad = program ? null : await getSquad(team.id);
-  const nameLists = program ? [] : await Promise.all(cat.teams.map(async (t) => ({ team: t, names: (await getSquad(t.id))?.firstNames ?? [] })));
   const events = program ? (await getEvents({ teamId: team.id, from: season.startDate, to: season.endDate, limit: 300 })).events : [];
   if (!program && !squad) notFound();
   const players = squad?.players ?? [];
@@ -88,23 +87,10 @@ export default async function MuzstvoPage({ params, searchParams }: { params: Pa
           ) : (
             <div className="empty">Pre tento tím zatiaľ nie sú naplánované žiadne udalosti.</div>
           )
-        ) : players.length || nameLists.some((l) => l.names.length) ? (
+        ) : players.length ? (
           <>
-            <div className="name-lists">
-              {nameLists.map(({ team: t, names }) => (
-                <div key={t.id} className="name-list">
-                  <h3>{t.name} <small>· {names.length} hráčov</small></h3>
-                  <p>{names.length ? names.join(', ') : 'Súpiska zatiaľ nie je zverejnená.'}</p>
-                </div>
-              ))}
-              <p className="tiny-note">Uvádzame len krstné mená hráčov.</p>
-            </div>
-            {players.length > 0 && (
-              <>
-                <p className="tiny-note">Zverejnení sú hráči so súhlasom klubu ({players.length} z {squad!.team.rosterSize} v súpiske).</p>
-                <div className="roster-grid"><div className="players">{players.map((p) => <PlayerCard key={p.id} player={p} />)}</div></div>
-              </>
-            )}
+            <p className="tiny-note">{team.name} · {players.length} hráčov · uvádzame len krstné mená.</p>
+            <div className="pcards">{players.map((p) => <PlayerCard key={p.id} player={p} teamName={team.name} />)}</div>
           </>
         ) : (
           <div className="empty">Súpiska zatiaľ nie je zverejnená.</div>

@@ -123,52 +123,31 @@ describe('súpiska', () => {
     expect(prisma.team.findFirst.mock.calls[0]![0].where).toEqual({ id: 'demo', isDemo: false, isGoalkeeperGroup: false });
   });
 
-  it('dotaz vyžaduje súhlas, ACTIVE, nie demo; select bez citlivých polí', async () => {
+  it('dotaz berie aktívnych hráčov (nie demo) a select neobsahuje citlivé polia ani priezvisko', async () => {
     await service.squad('t1');
     const arg = prisma.teamMembership.findMany.mock.calls[0]![0];
-    expect(arg.where.member).toEqual({ status: 'ACTIVE', isDemo: false, publicProfileConsent: true });
+    expect(arg.where.member).toEqual({ status: 'ACTIVE', isDemo: false });
     expect(arg.where.seasonId).toBe('s-db');
     expect(arg.where.teamId).toBe('t1');
     const keys = allKeys(arg.select);
-    for (const forbidden of ['birthDate', 'birthNumber', 'healthNotes', 'dataUrl', 'photoUrl', 'addressStreet', 'userId', 'sex']) {
+    for (const forbidden of ['lastName', 'birthDate', 'birthNumber', 'healthNotes', 'dataUrl', 'photoUrl', 'addressStreet', 'userId', 'sex']) {
       expect(keys.has(forbidden)).toBe(false);
     }
     expect(arg.include).toBeUndefined();
   });
 
-  it('hráč bez súhlasu (ak by ho DB vrátila filtrom) nie je; foto len pri súhlase a existencii', async () => {
+  it('vráti len krstné mená; foto len pri súhlase s profilom aj fotkou a existencii fotky', async () => {
     prisma.teamMembership.findMany.mockResolvedValue([
-      { member: { id: 'm2', firstName: 'Ján', lastName: 'Šimko', publicPhotoConsent: false, photo: { id: 'p2' } } },
-      { member: { id: 'm1', firstName: 'Adam', lastName: 'Čech', publicPhotoConsent: true, photo: { id: 'p1' } } },
-      { member: { id: 'm3', firstName: 'Peter', lastName: 'Sekera', publicPhotoConsent: true, photo: null } },
+      { member: { id: 'm2', firstName: 'Šimon', publicProfileConsent: true, publicPhotoConsent: false, photo: { id: 'p2' } } },
+      { member: { id: 'm1', firstName: 'Adam', publicProfileConsent: true, publicPhotoConsent: true, photo: { id: 'p1' } } },
+      { member: { id: 'm3', firstName: 'Peter', publicProfileConsent: true, publicPhotoConsent: true, photo: null } },
+      { member: { id: 'm4', firstName: 'Samir', publicProfileConsent: false, publicPhotoConsent: true, photo: { id: 'p4' } } },
     ]);
     const res = await service.squad('t1');
-    // slovenské radenie: Čech < Sekera < Šimko
-    expect(res.players.map((p) => p.lastName)).toEqual(['Čech', 'Sekera', 'Šimko']);
+    expect(res.players.map((p) => p.firstName)).toEqual(['Adam', 'Peter', 'Samir', 'Šimon']);
     expect(res.players.find((p) => p.id === 'm1')!.photoUrl).toBe('/api/v1/public/players/m1/photo');
-    expect(res.players.find((p) => p.id === 'm2')!.photoUrl).toBeNull();
-    expect(res.players.find((p) => p.id === 'm3')!.photoUrl).toBeNull();
-    expect(Object.keys(res.players[0]!).sort()).toEqual(['firstName', 'id', 'lastName', 'photoUrl']);
-  });
-});
-
-describe('krstné mená v súpiske', () => {
-  it('vráti len krstné mená všetkých aktívnych hráčov (bez priezvisk), druhý dotaz bez požiadavky na súhlas', async () => {
-    prisma.team.findFirst.mockResolvedValue({
-      id: 't1', name: 'U13A', sortOrder: 0, teamCategory: { code: 'U13', name: 'U13', sortOrder: 4 }, _count: { memberships: 3 },
-    });
-    prisma.teamMembership.findMany
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        { member: { firstName: 'Šimon' } },
-        { member: { firstName: 'Adam' } },
-        { member: { firstName: 'Samir' } },
-      ]);
-    const res = await service.squad('t1');
-    expect(res.firstNames).toEqual(['Adam', 'Samir', 'Šimon']);
-    const where = prisma.teamMembership.findMany.mock.calls[1]![0].where;
-    expect(where.member).toEqual({ status: 'ACTIVE', isDemo: false });
-    expect(JSON.stringify(prisma.teamMembership.findMany.mock.calls[1]![0].select)).not.toContain('lastName');
+    for (const id of ['m2', 'm3', 'm4']) expect(res.players.find((p) => p.id === id)!.photoUrl).toBeNull();
+    expect(Object.keys(res.players[0]!).sort()).toEqual(['firstName', 'id', 'photoUrl']);
   });
 });
 

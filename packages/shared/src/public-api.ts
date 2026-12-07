@@ -32,7 +32,6 @@ export interface PublicTeamDto {
 export interface PublicPlayerDto {
   id: string;
   firstName: string;
-  lastName: string;
   /** Relatívna URL na /public/players/:id/photo; len ak má hráč súhlas s fotkou a fotka existuje. */
   photoUrl: string | null;
 }
@@ -40,10 +39,8 @@ export interface PublicPlayerDto {
 export interface PublicSquadDto {
   team: PublicTeamDto;
   season: PublicSeasonDto;
-  /** Iba hráči so súhlasom so zverejnením mena. */
+  /** Všetci aktívni hráči družstva — len krstné meno (bez priezviska); fotka iba so súhlasom. */
   players: PublicPlayerDto[];
-  /** Krstné mená všetkých aktívnych hráčov družstva (bez priezvisk), zoradené abecedne. */
-  firstNames: string[];
 }
 
 export interface PublicMatchDto {
