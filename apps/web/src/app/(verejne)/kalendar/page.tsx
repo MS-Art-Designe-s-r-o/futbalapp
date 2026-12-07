@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageTop from '@/components/verejne/PageTop';
 import EventRow from '@/components/verejne/EventRow';
+import MonthGrid from '@/components/verejne/MonthGrid';
 import { pageMeta } from '@/lib/verejne/seo';
 import CalendarFilters, { calendarHref, type CalendarState } from '@/components/verejne/CalendarFilters';
 import { getEvents, getTeams } from '@/lib/verejne/public-api';
@@ -66,7 +67,10 @@ export default async function KalendarPage({ searchParams }: { searchParams: Pro
           <Link href={calendarHref({ ...state, mesiac: shiftMonth(mesiac, 1) })} aria-label="Nasledujúci mesiac" className="btn outline">→</Link>
         </div>
         {events.length ? (
-          <ul className="event-list">{events.map((e) => <EventRow key={e.id} event={e} tz={tz} />)}</ul>
+          <>
+            <MonthGrid month={mesiac} events={events} tz={tz} />
+            <ul className="event-list cal-only-mobile">{events.map((e) => <EventRow key={e.id} event={e} tz={tz} />)}</ul>
+          </>
         ) : (
           <div className="empty">Pre tento výber nie sú v tomto mesiaci žiadne udalosti.</div>
         )}
