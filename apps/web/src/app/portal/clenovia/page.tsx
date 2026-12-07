@@ -502,6 +502,9 @@ function MembersTable() {
               <tr key={m.id}>
                 <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-2 font-medium shadow-[2px_0_4px_-2px_rgba(0,0,0,0.15)]">
                   {m.lastName} {m.firstName}
+                  {m.jerseyNumber != null && (
+                    <span className="ml-1.5 rounded bg-blue-700 px-1.5 py-px text-[11px] font-bold tabular-nums text-white" title="Číslo dresu">#{m.jerseyNumber}</span>
+                  )}
                   <PlayerPos position={m.position} position2={m.position2} />
                 </td>
                 <td className="px-3 py-2">
