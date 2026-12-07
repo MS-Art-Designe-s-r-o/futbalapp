@@ -124,6 +124,8 @@ export const createMemberSchema = z.object({
   socialCase: z.boolean().optional(),
   /// hráč projektu Podpor pohyb — mimo dochádzky skupiny (len vedúci)
   supportMovement: z.boolean().optional(),
+  /// číslo dresu (0–99, prázdne = nezadané)
+  jerseyNumber: z.number().int().min(0).max(99).nullable().optional(),
   /// brankár (doplnková funkcia hráča)
   isGoalkeeper: z.boolean().optional(),
   /// postavenie hráča (prázdne = nezadané)
@@ -496,6 +498,7 @@ export const coachUpdateMemberSchema = z
   .object({
     position: z.enum(PLAYER_POSITIONS).nullable().optional(),
     position2: z.enum(PLAYER_POSITIONS).nullable().optional(),
+    jerseyNumber: z.number().int().min(0).max(99).nullable().optional(),
     socialCase: z.boolean().optional(),
     healthNotes: z.string().max(2000).nullable().optional(),
     teamIds: z.array(z.string().min(1)).optional(),

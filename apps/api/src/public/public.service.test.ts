@@ -139,7 +139,7 @@ describe('súpiska', () => {
   it('vráti len krstné mená; foto len pri súhlase s profilom aj fotkou a existencii fotky', async () => {
     prisma.teamMembership.findMany.mockResolvedValue([
       { member: { id: 'm2', firstName: 'Šimon', publicProfileConsent: true, publicPhotoConsent: false, photo: { id: 'p2' } } },
-      { member: { id: 'm1', firstName: 'Adam', publicProfileConsent: true, publicPhotoConsent: true, photo: { id: 'p1' } } },
+      { member: { id: 'm1', firstName: 'Adam', jerseyNumber: 10, publicProfileConsent: true, publicPhotoConsent: true, photo: { id: 'p1' } } },
       { member: { id: 'm3', firstName: 'Peter', publicProfileConsent: true, publicPhotoConsent: true, photo: null } },
       { member: { id: 'm4', firstName: 'Samir', publicProfileConsent: false, publicPhotoConsent: true, photo: { id: 'p4' } } },
     ]);
@@ -147,7 +147,9 @@ describe('súpiska', () => {
     expect(res.players.map((p) => p.firstName)).toEqual(['Adam', 'Peter', 'Samir', 'Šimon']);
     expect(res.players.find((p) => p.id === 'm1')!.photoUrl).toBe('/api/v1/public/players/m1/photo');
     for (const id of ['m2', 'm3', 'm4']) expect(res.players.find((p) => p.id === id)!.photoUrl).toBeNull();
-    expect(Object.keys(res.players[0]!).sort()).toEqual(['firstName', 'id', 'photoUrl']);
+    expect(res.players.find((p) => p.id === 'm1')!.jerseyNumber).toBe(10);
+    expect(res.players.find((p) => p.id === 'm2')!.jerseyNumber).toBeNull();
+    expect(Object.keys(res.players[0]!).sort()).toEqual(['firstName', 'id', 'jerseyNumber', 'photoUrl']);
   });
 });
 

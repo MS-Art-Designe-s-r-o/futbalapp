@@ -32,6 +32,8 @@ export interface PublicTeamDto {
 export interface PublicPlayerDto {
   id: string;
   firstName: string;
+  /** Číslo dresu (0–99) alebo null. */
+  jerseyNumber: number | null;
   /** Relatívna URL na /public/players/:id/photo; len ak má hráč súhlas s fotkou a fotka existuje. */
   photoUrl: string | null;
 }

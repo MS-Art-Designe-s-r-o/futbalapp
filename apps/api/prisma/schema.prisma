@@ -123,6 +123,8 @@ model Member {
   socialCase     Boolean      @default(false)
   /// hráč projektu Podpor pohyb — nezobrazuje sa v dochádzke skupiny (ostáva členom klubu a skupiny)
   supportMovement Boolean     @default(false)
+  /// číslo dresu hráča (0–99), zobrazuje sa na verejnej karte hráča
+  jerseyNumber   Int?
   /// brankár — doplnková funkcia hráča (štítok/filter, bez zmeny práv)
   isGoalkeeper   Boolean      @default(false)
   /// postavenie hráča (kód z PLAYER_POSITIONS, napr. CB)

@@ -26,6 +26,7 @@ export const SQUAD_MEMBER_SELECT = {
   id: true,
   firstName: true,
   publicProfileConsent: true,
+  jerseyNumber: true,
   publicPhotoConsent: true,
   photo: { select: { id: true } },
 } as const;

@@ -422,6 +422,7 @@ export class MembersService {
         healthNotes: input.healthNotes,
         socialCase: input.socialCase,
         supportMovement: input.supportMovement,
+        jerseyNumber: input.jerseyNumber,
         isGoalkeeper: input.isGoalkeeper,
         position: input.position,
         position2: input.position2,
@@ -455,6 +456,7 @@ export class MembersService {
         healthNotes: input.healthNotes,
         socialCase: input.socialCase,
         supportMovement: input.supportMovement,
+        jerseyNumber: input.jerseyNumber,
         isGoalkeeper: input.isGoalkeeper,
         position: input.position,
         position2: input.position2,
@@ -622,6 +624,7 @@ export class MembersService {
     const data: Record<string, unknown> = {};
     if (input.position !== undefined) data.position = input.position;
     if (input.position2 !== undefined) data.position2 = input.position2;
+    if (input.jerseyNumber !== undefined) data.jerseyNumber = input.jerseyNumber;
     if (input.socialCase !== undefined) data.socialCase = input.socialCase;
     if (input.healthNotes !== undefined) data.healthNotes = input.healthNotes?.trim() ? input.healthNotes : null;
     if (Object.keys(data).length) await this.prisma.member.update({ where: { id }, data });

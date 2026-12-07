@@ -29,6 +29,7 @@ interface MemberRow {
   isGoalkeeper?: boolean;
   position?: string | null;
   position2?: string | null;
+  jerseyNumber?: number | null;
   licenseLevel?: string | null;
   registrationValidUntil?: string | null;
   homeClub?: string | null;
@@ -705,6 +706,7 @@ function MemberModal({
   const [isGoalkeeper, setIsGoalkeeper] = useState(member?.isGoalkeeper ?? false);
   const [position, setPosition] = useState(member?.position ?? '');
   const [position2, setPosition2] = useState(member?.position2 ?? '');
+  const [jersey, setJersey] = useState(member?.jerseyNumber != null ? String(member.jerseyNumber) : '');
   const [licenseLevel, setLicenseLevel] = useState(member?.licenseLevel ?? '');
   const [healthNotes, setHealthNotes] = useState(member?.healthNotes ?? '');
   const [teamIds, setTeamIds] = useState<string[]>(() => {
@@ -844,6 +846,7 @@ function MemberModal({
       isGoalkeeper,
       position: position || null,
       position2: position2 || null,
+      jerseyNumber: jersey.trim() === '' ? null : Number(jersey),
       licenseLevel: licenseLevel || undefined,
       healthNotes: healthNotes || undefined,
       homeClub: homeClub || undefined,
@@ -1143,6 +1146,12 @@ function MemberModal({
           </select>
         </div>
 
+        {/* Číslo dresu */}
+        <div>
+          <label className={labelCls}>Číslo dresu (voliteľné)</label>
+          <input type="number" min={0} max={99} step={1} value={jersey} onChange={(e) => setJersey(e.target.value)} className={inputCls} placeholder="napr. 10" />
+        </div>
+
         {/* Konto na prihlásenie */}
         <div className="rounded-md bg-club-50 p-3">
           {hasAccount ? (
@@ -1412,6 +1421,7 @@ function CoachEditPanel({
   const ownIds = new Set(ownTeams.map((t) => t.id));
   const [position, setPosition] = useState(member.position ?? '');
   const [position2, setPosition2] = useState(member.position2 ?? '');
+  const [jersey, setJersey] = useState(member.jerseyNumber != null ? String(member.jerseyNumber) : '');
   const [socialCase, setSocialCase] = useState(member.socialCase ?? false);
   const [healthNotes, setHealthNotes] = useState(member.healthNotes ?? '');
   const [teamIds, setTeamIds] = useState<string[]>(() =>
@@ -1441,6 +1451,7 @@ function CoachEditPanel({
         body: JSON.stringify({
           position: position || null,
           position2: position2 || null,
+          jerseyNumber: jersey.trim() === '' ? null : Number(jersey),
           socialCase,
           healthNotes: healthNotes.trim() ? healthNotes : null,
           teamIds,
@@ -1479,6 +1490,10 @@ function CoachEditPanel({
             </option>
           ))}
         </select>
+      </div>
+      <div>
+        <label className={labelCls}>Číslo dresu (voliteľné)</label>
+        <input type="number" min={0} max={99} step={1} value={jersey} onChange={(e) => setJersey(e.target.value)} className={inputCls} placeholder="napr. 10" />
       </div>
       <div>
         <label className={labelCls}>Skupiny, v ktorých hráč hrá</label>

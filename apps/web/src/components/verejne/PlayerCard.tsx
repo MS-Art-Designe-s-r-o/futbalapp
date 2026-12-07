@@ -14,6 +14,7 @@ export default function PlayerCard({ player, teamName }: { player: PublicPlayerD
       )}
       <span className="pcard-tag">{teamName.replace(/\s+/g, ' ')}</span>
       <Image className="pcard-crest" src="/logo.png" alt="" width={20} height={32} />
+      {player.jerseyNumber != null && <span className="pcard-num" aria-label={`Číslo dresu ${player.jerseyNumber}`}>{player.jerseyNumber}</span>}
       <span className="pcard-name">
         <b>{player.firstName}</b>
         <small>FK Košická Nová Ves</small>

@@ -169,6 +169,7 @@ export class PublicService {
       .map((m) => ({
         id: m.id,
         firstName: m.firstName.trim(),
+        jerseyNumber: m.jerseyNumber ?? null,
         photoUrl: m.publicProfileConsent && m.publicPhotoConsent && m.photo ? `/api/v1/public/players/${m.id}/photo` : null,
       }));
 
