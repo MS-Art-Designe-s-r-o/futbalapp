@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { addMinutesToHhmm, defaultEventMinutes, formatEventDateTimeSk, SURFACE_CODES, WEEKDAY_SHORT_SK } from '@fkknv/shared';
+import { addMinutesToHhmm, defaultEventMinutes, formatEventDateTimeSk, WEEKDAY_SHORT_SK } from '@fkknv/shared';
 import { api, ApiError } from '@/api';
 import { coachTeams, fetchMe, isGkCoachOnly, isStaff, type Me } from '@/auth';
 import { ui } from '@/theme';
+import { SurfacePicker } from '@/SurfacePicker';
 import { KeyboardScreen } from '@/KeyboardScreen';
 import { fetchPitches, isHhmm, normHhmm, SURFACE_LABELS, toMin, type Pitch } from '@/pitches';
 import { JerseyPicker } from '@/JerseySwatch';
@@ -163,6 +164,7 @@ export default function NewEventScreen() {
             endAt: en ? `${date}T${en}:00.000Z` : undefined,
             location: location || undefined,
             address: address || undefined,
+            surface: surface || undefined,
             participants: picked,
           }),
         });
@@ -344,6 +346,8 @@ export default function NewEventScreen() {
           <TextInput {...inputProps} style={styles.input} value={location} onChangeText={setLocation} placeholder="Ihrisko KNV" />
           <Text style={styles.label}>Adresa</Text>
           <TextInput {...inputProps} style={styles.input} value={address} onChangeText={setAddress} placeholder="Ulica 1, Komárno" />
+          <Text style={styles.label}>Povrch / hracia plocha</Text>
+          <SurfacePicker value={surface} onChange={setSurface} />
         </>
       ) : (
         <>
@@ -385,7 +389,7 @@ export default function NewEventScreen() {
             {pitches.map((p) => (
               <Pressable key={p.id} style={chip(pitchId === p.id)} onPress={() => setPitchId(p.id)}>
                 <Text style={chipTxt(pitchId === p.id)}>
-                  {p.name} · {p.surface}
+                  {p.name} · {SURFACE_LABELS[p.surface] ?? p.surface}
                 </Text>
               </Pressable>
             ))}
@@ -404,16 +408,7 @@ export default function NewEventScreen() {
           <Text style={styles.label}>Miesto</Text>
           <TextInput {...inputProps} style={styles.input} value={location} onChangeText={setLocation} placeholder="Ihrisko KNV" />
           <Text style={styles.label}>Povrch</Text>
-          <View style={styles.wrapRow}>
-            <Pressable style={chip(!surface)} onPress={() => setSurface('')}>
-              <Text style={chipTxt(!surface)}>—</Text>
-            </Pressable>
-            {SURFACE_CODES.map((c) => (
-              <Pressable key={c} style={chip(surface === c)} onPress={() => setSurface(c)}>
-                <Text style={chipTxt(surface === c)}>{c} · {SURFACE_LABELS[c]}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <SurfacePicker value={surface} onChange={setSurface} />
         </>
       )}
 

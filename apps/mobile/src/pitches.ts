@@ -1,3 +1,4 @@
+import { SURFACE_LABELS_SK } from '@fkknv/shared';
 import { api } from '@/api';
 
 export interface Pitch {
@@ -16,13 +17,8 @@ export interface Occupancy {
   teamName: string | null;
 }
 
-export const SURFACE_LABELS: Record<string, string> = {
-  PT: 'Prírodná tráva',
-  UT: 'Umelá tráva',
-  VT: 'Viacúčelový',
-  MT: 'Multifunkčný',
-  MI: 'Iný',
-};
+/** Názvy povrchov — rovnaké ako na webe (zdieľané s @fkknv/shared). */
+export const SURFACE_LABELS: Record<string, string> = SURFACE_LABELS_SK;
 
 export const fetchPitches = () => api<Pitch[]>('/pitches');
 
