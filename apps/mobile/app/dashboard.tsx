@@ -468,6 +468,9 @@ export default function DashboardScreen() {
         <Pressable style={[styles.topBtn, styles.topBtnDark]} onPress={() => router.push('/pitches')}>
           <Text style={styles.topBtnText}>🏟 Ihriská</Text>
         </Pressable>
+        <Pressable style={[styles.topBtn, styles.topBtnDark]} onPress={() => router.push('/lost-found')}>
+          <Text style={styles.topBtnText}>🧺 Straty a nálezy</Text>
+        </Pressable>
         {canManage(me) && (
           <>
             <Pressable style={[styles.topBtn, { backgroundColor: ui.blue }]} onPress={() => router.push('/event/new')}>

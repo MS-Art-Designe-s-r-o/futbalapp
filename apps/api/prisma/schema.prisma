@@ -24,6 +24,8 @@ enum Role {
 }
 
 model User {
+  lostItemsCreated LostItem[]      @relation("LostItemCreator")
+  lostItemClaims   LostItemClaim[]
   id           String     @id @default(cuid())
   email        String     @unique
   phone        String?
@@ -381,6 +383,7 @@ model TeamCategory {
 /// Družstvo pod vekovou kategóriou (napr. "U10 A", "U10 B").
 /// Pri jednom družstve na kategóriu sa volá jednoducho podľa kódu ("U10").
 model Team {
+  lostItems LostItem[]
   id             String @id @default(cuid())
   teamCategoryId String
   name           String
@@ -1449,4 +1452,49 @@ model EmailQueue {
   @@index([status, nextAttempt])
   @@index([sentAt])
   @@index([status, adminNotified])
+}
+
+/// Straty a nálezy — veci nájdené po tréningoch a zápasoch (fotka, kde je uložené, družstvo).
+model LostItem {
+  id            String         @id @default(cuid())
+  title         String
+  description   String?
+  foundPlace    String?
+  /// kde / u koho je vec uložená
+  storedWith    String?
+  /// "data:image/jpeg;base64,..." (zmenšená fotka)
+  photoDataUrl  String?
+  /// null = celý klub
+  teamId        String?
+  status        LostItemStatus @default(FOUND)
+  isDemo        Boolean        @default(false)
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  pickedUpAt    DateTime?
+
+  team      Team?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  createdBy User?           @relation("LostItemCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  claims    LostItemClaim[]
+
+  @@index([status, createdAt])
+}
+
+enum LostItemStatus {
+  FOUND
+  CLAIMED
+  PICKED_UP
+}
+
+/// „Je to naše" — rodič / hráč sa prihlásil k nálezu.
+model LostItemClaim {
+  id        String   @id @default(cuid())
+  itemId    String
+  userId    String
+  note      String?
+  createdAt DateTime @default(now())
+
+  item LostItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, userId])
 }

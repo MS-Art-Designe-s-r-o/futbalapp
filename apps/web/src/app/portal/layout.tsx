@@ -35,6 +35,7 @@ const navigation: Entry[] = [
       { href: '/portal/moje-platby', label: 'Moje platby', show: ({ staff, manage }) => !staff && !manage },
       { href: '/portal/cislo-dresu', label: 'Číslo dresu', show: ({ staff, manage }) => !staff && !manage },
       { href: '/portal/prispevok', label: 'Príspevok', show: () => true },
+      { href: '/portal/straty-nalezy', label: 'Straty a nálezy', show: () => true },
       { href: '/portal/nastavenia', label: 'Nastavenia', show: ({ staff }) => staff },
     ],
   },
