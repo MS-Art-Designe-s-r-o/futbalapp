@@ -60,6 +60,14 @@ export default async function Home() {
         <span className="hero-caption">Hráči FK Košická Nová Ves</span>
       </section>
 
+      <section className="join-banner">
+        <div>
+          <h2>TVOJE MIESTO JE NA IHRISKU.</h2>
+          <p>Pridaj sa k FK Košická Nová Ves. Ďalšia kapitola môže byť aj tvoja.</p>
+        </div>
+        <Link className="btn" href="/registracia">Chcem hrať za KNV <span>↗</span></Link>
+      </section>
+
       <div className="strip">
         <span>JEDEN KLUB. SPOLOČNÁ VÁŠEŇ.</span>
         <strong>Od prvého kopu až po A-tím.</strong>
@@ -118,14 +126,6 @@ export default async function Home() {
         ) : (
           <div className="empty">Zatiaľ tu nie sú žiadne články.</div>
         )}
-      </section>
-
-      <section className="join-banner">
-        <div>
-          <h2>TVOJE MIESTO JE NA IHRISKU.</h2>
-          <p>Pridaj sa k FK Košická Nová Ves. Ďalšia kapitola môže byť aj tvoja.</p>
-        </div>
-        <Link className="btn" href="/registracia">Chcem hrať za KNV <span>↗</span></Link>
       </section>
     </>
   );

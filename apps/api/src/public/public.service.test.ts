@@ -152,6 +152,26 @@ describe('súpiska', () => {
   });
 });
 
+describe('krstné mená v súpiske', () => {
+  it('vráti len krstné mená všetkých aktívnych hráčov (bez priezvisk), druhý dotaz bez požiadavky na súhlas', async () => {
+    prisma.team.findFirst.mockResolvedValue({
+      id: 't1', name: 'U13A', sortOrder: 0, teamCategory: { code: 'U13', name: 'U13', sortOrder: 4 }, _count: { memberships: 3 },
+    });
+    prisma.teamMembership.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { member: { firstName: 'Šimon' } },
+        { member: { firstName: 'Adam' } },
+        { member: { firstName: 'Samir' } },
+      ]);
+    const res = await service.squad('t1');
+    expect(res.firstNames).toEqual(['Adam', 'Samir', 'Šimon']);
+    const where = prisma.teamMembership.findMany.mock.calls[1]![0].where;
+    expect(where.member).toEqual({ status: 'ACTIVE', isDemo: false });
+    expect(JSON.stringify(prisma.teamMembership.findMany.mock.calls[1]![0].select)).not.toContain('lastName');
+  });
+});
+
 describe('foto hráča', () => {
   it('vyžaduje súhlas profil + foto a nie demo', async () => {
     prisma.member.findFirst.mockResolvedValue(null);

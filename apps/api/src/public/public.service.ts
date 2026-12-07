@@ -164,6 +164,16 @@ export class PublicService {
       select: { member: { select: SQUAD_MEMBER_SELECT } },
     });
 
+    // krstné mená všetkých aktívnych hráčov družstva (bez priezvisk, bez fotky)
+    const nameRows = await this.prisma.teamMembership.findMany({
+      where: { ...base, teamId: team.id, member: { status: 'ACTIVE', isDemo: false } },
+      select: { member: { select: { firstName: true } } },
+    });
+    const firstNames = nameRows
+      .map((r) => r.member.firstName.trim())
+      .filter(Boolean)
+      .sort((a, b) => collator.compare(a, b));
+
     const seen = new Set<string>();
     const players = memberships
       .map((m) => m.member)
@@ -176,7 +186,7 @@ export class PublicService {
         photoUrl: m.publicPhotoConsent && m.photo ? `/api/v1/public/players/${m.id}/photo` : null,
       }));
 
-    return { team: this.toTeamDto(team, team._count.memberships), season: toSeasonDto(season), players };
+    return { team: this.toTeamDto(team, team._count.memberships), season: toSeasonDto(season), players, firstNames };
   }
 
   /** Fotka hráča len pri súhlase so zverejnením profilu aj fotky. null = 404. */

@@ -133,7 +133,6 @@ a.cal-ev:hover{filter:brightness(1.25)}
 &[data-season="winter"] header{border-bottom-color:#8fbfe8;box-shadow:0 1px 18px #a9dcff44}
 &[data-season="winter"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff,#a9dcff,#fff,transparent);opacity:.85}
 &[data-season="winter"] .page-top{background:radial-gradient(ellipse at 70% 0,#1b3a5c 0,transparent 60%),var(--bg)}
-&[data-season="winter"]{--lime:#cfeaff}
 &[data-season="spring"] header{background:linear-gradient(180deg,#12351f,#0c2415);border-bottom-color:#5fbf7a}
 &[data-season="spring"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff,#ffb3d1,#a8e68a,transparent);opacity:.9}
 &[data-season="spring"]{--lime:#a8e68a}
@@ -166,4 +165,15 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .dc-team{font-size:12px;font-weight:800;color:#0d1718;padding:1px 6px;border-radius:4px}
 .dc-title{display:block;margin-top:4px;font-size:14px}
 .dc-body small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+
+.join-banner{margin-top:28px;background:var(--blue);color:#fff}
+.join-banner h2{color:#fff}
+.join-banner p{color:#dbe7ff}
+
+/* Krstné mená hráčov po družstvách */
+.name-lists{display:grid;gap:14px;margin:0 0 28px}
+.name-list{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:14px 18px}
+.name-list h3{font:700 26px/1 var(--head);margin:0 0 8px}
+.name-list h3 small{font:500 13px var(--body);color:var(--muted)}
+.name-list p{margin:0;line-height:1.7;font-size:15px}
 }

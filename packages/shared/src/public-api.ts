@@ -42,6 +42,8 @@ export interface PublicSquadDto {
   season: PublicSeasonDto;
   /** Iba hráči so súhlasom so zverejnením mena. */
   players: PublicPlayerDto[];
+  /** Krstné mená všetkých aktívnych hráčov družstva (bez priezvisk), zoradené abecedne. */
+  firstNames: string[];
 }
 
 export interface PublicMatchDto {
