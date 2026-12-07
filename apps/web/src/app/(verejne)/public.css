@@ -186,4 +186,5 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .pcard-name small{display:block;font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.06em;text-transform:uppercase}
 .pcard-num{position:absolute!important;right:12px;bottom:34px;font:800 64px/1 var(--head);color:#ffffff40;pointer-events:none}
 .pcard.has-photo .pcard-num{color:#ffffff55}
+.pcard-jersey{position:absolute;left:50%;top:44px;width:74%;transform:translateX(-50%);filter:drop-shadow(0 8px 14px #0008)}
 }
