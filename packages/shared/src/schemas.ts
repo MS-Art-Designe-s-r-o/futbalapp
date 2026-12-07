@@ -517,3 +517,6 @@ export const CLUB_DOCUMENT_MIME_TYPES = [
   'image/jpeg',
 ] as const;
 export const CLUB_DOCUMENT_MAX_BYTES = 15 * 1024 * 1024;
+
+/** Rodič/hráč zadáva číslo dresu (0–99); null = zrušiť. */
+export const setJerseyNumberSchema = z.object({ jerseyNumber: z.number().int().min(0).max(99).nullable() }).strict();

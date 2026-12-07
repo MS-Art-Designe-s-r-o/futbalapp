@@ -7,6 +7,7 @@ import {
   Get,
   Param,
   Patch,
+  Put,
   Post,
   Query,
   Res,
@@ -19,6 +20,7 @@ import {
   coachUpdateMemberSchema,
   createMemberSchema,
   publicConsentSchema,
+  setJerseyNumberSchema,
   type CoachUpdateMemberInput,
   type CreateMemberInput, type PublicConsentInput,
 } from '@fkknv/shared';
@@ -67,6 +69,24 @@ export class MembersController {
   @Roles('ADMIN', 'MANAGER', 'COACH', 'PLAYER', 'PARENT')
   registrationCards(@CurrentUser() user: AuthUser) {
     return this.membersService.registrationCards(user);
+  }
+
+  /** Moje deti / hráč s číslom dresu (rodič, hráč). */
+  @Get('my-jerseys')
+  @Roles('PLAYER', 'PARENT')
+  myJerseys(@CurrentUser() user: AuthUser) {
+    return this.membersService.myJerseys(user);
+  }
+
+  /** Rodič zadá číslo dresu dieťaťa: skontroluje duplicitu v družstve a zapíše ho k členovi. */
+  @Put('my-jerseys/:id')
+  @Roles('PLAYER', 'PARENT')
+  setJerseyNumber(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(setJerseyNumberSchema)) body: { jerseyNumber: number | null },
+  ) {
+    return this.membersService.setJerseyNumber(id, body.jerseyNumber, user);
   }
 
   /** Zoznam rodičov na priradenie k dieťaťu. */

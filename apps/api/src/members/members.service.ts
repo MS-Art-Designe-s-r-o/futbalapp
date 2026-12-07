@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import {
   categoryForBirthDate,
@@ -644,6 +644,80 @@ export class MembersService {
       await this.goalkeepers.sync().catch((e) => this.logger.warn(`Synchronizácia skupín brankárov zlyhala: ${e instanceof Error ? e.message : e}`));
     }
     return this.get(id);
+  }
+
+  /** Deti rodiča (a vlastný hráčsky profil) s aktuálnym číslom dresu a družstvami — pre stránku „Číslo dresu“. */
+  async myJerseys(user: AuthUser) {
+    const season = await this.prisma.season.findFirst({ where: { isActive: true }, select: { id: true } });
+    const members = await this.prisma.member.findMany({
+      where: {
+        isDemo: user.isDemo,
+        status: 'ACTIVE' as MemberStatus,
+        OR: [{ user: { id: user.id } }, { guardians: { some: { userId: user.id } } }],
+        NOT: { user: { roles: { some: { role: { in: ['ADMIN', 'MANAGER', 'COACH', 'PARENT'] as never } } } } },
+      },
+      select: {
+        id: true,
+        firstName: true,
+        jerseyNumber: true,
+        memberships: {
+          where: { leftAt: null, ...(season ? { seasonId: season.id } : {}), team: { isGoalkeeperGroup: false } },
+          select: { team: { select: { id: true, name: true } } },
+        },
+      },
+    });
+    return members.map((m) => ({
+      id: m.id,
+      firstName: m.firstName,
+      jerseyNumber: m.jerseyNumber ?? null,
+      teams: m.memberships.map((x) => x.team),
+    }));
+  }
+
+  /**
+   * Rodič (alebo hráč sám) zadá číslo dresu dieťaťa. Najprv sa skontroluje duplicita v družstvách hráča
+   * (aktívni hráči v aktívnej sezóne); ak je číslo voľné, zapíše sa priamo k členovi.
+   */
+  async setJerseyNumber(memberId: string, jerseyNumber: number | null, user: AuthUser) {
+    if (jerseyNumber !== null && (!Number.isInteger(jerseyNumber) || jerseyNumber < 0 || jerseyNumber > 99)) {
+      throw new BadRequestException('Číslo dresu musí byť celé číslo od 0 do 99');
+    }
+    const member = await this.prisma.member.findUnique({
+      where: { id: memberId },
+      select: { id: true, isDemo: true, userId: true, guardians: { select: { userId: true } } },
+    });
+    if (!member || member.isDemo !== user.isDemo) throw new NotFoundException('Člen neexistuje');
+    const allowed = member.userId === user.id || member.guardians.some((g) => g.userId === user.id);
+    if (!allowed) throw new ForbiddenException('Číslo dresu môžete zadať len pre svoje dieťa');
+
+    if (jerseyNumber !== null) {
+      const season = await this.prisma.season.findFirst({ where: { isActive: true }, select: { id: true } });
+      if (season) {
+        const own = await this.prisma.teamMembership.findMany({
+          where: { memberId, seasonId: season.id, leftAt: null, team: { isGoalkeeperGroup: false } },
+          select: { team: { select: { id: true, name: true } } },
+        });
+        const teamIds = own.map((o) => o.team.id);
+        if (teamIds.length) {
+          const clash = await this.prisma.member.findFirst({
+            where: {
+              id: { not: memberId },
+              isDemo: member.isDemo,
+              status: 'ACTIVE' as MemberStatus,
+              jerseyNumber,
+              memberships: { some: { seasonId: season.id, leftAt: null, teamId: { in: teamIds } } },
+            },
+            select: { memberships: { where: { seasonId: season.id, leftAt: null, teamId: { in: teamIds } }, select: { team: { select: { name: true } } } } },
+          });
+          if (clash) {
+            const team = clash.memberships[0]?.team.name ?? 'družstve';
+            throw new ConflictException(`Číslo ${jerseyNumber} už v ${team} používa iný hráč. Zvoľte, prosím, iné číslo.`);
+          }
+        }
+      }
+    }
+    await this.prisma.member.update({ where: { id: memberId }, data: { jerseyNumber } });
+    return { id: memberId, jerseyNumber };
   }
 
   /** Je člen v niektorom z uvedených družstiev v aktívnej sezóne? (scope trénera) */
