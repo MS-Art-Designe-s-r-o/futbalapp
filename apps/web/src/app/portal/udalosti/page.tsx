@@ -1003,7 +1003,7 @@ function TrainingModal({
   const [from, setFrom] = useState('');
   const [until, setUntil] = useState('');
   const [date, setDate] = useState('');
-  const [isPublic, setIsPublic] = useState(false);
+  const [isPublic, setIsPublic] = useState(true);
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<TrainingItem[]>([]);
   const [ballSize, setBallSize] = useState<number | null>(null);

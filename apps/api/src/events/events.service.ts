@@ -503,7 +503,7 @@ export class EventsService {
         address: pitch ? (input.address ?? pitch.address) : input.address,
         surface: pitch ? pitch.surface : input.surface,
         pitchId: pitch?.id,
-        isPublic: input.type === 'TRAINING' ? (input.isPublic ?? false) : false,
+        isPublic: input.type === 'TRAINING' ? (input.isPublic ?? true) : false,
         createdById,
         match: isMatch
           ? {
@@ -599,7 +599,7 @@ export class EventsService {
           surface: pitch ? pitch.surface : input.surface,
           pitchId: pitch?.id,
           recurrenceGroupId,
-          isPublic: input.isPublic ?? false,
+          isPublic: input.isPublic ?? true,
           infoText: input.infoText ?? undefined,
           bringItems: input.bringItems ?? undefined,
           ballSize: input.bringItems?.includes('BALL') ? (input.ballSize ?? undefined) : undefined,
