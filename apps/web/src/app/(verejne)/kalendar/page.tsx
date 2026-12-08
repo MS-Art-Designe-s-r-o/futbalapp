@@ -45,7 +45,7 @@ export default async function KalendarPage({ searchParams }: { searchParams: Pro
   const [y, m] = mesiac.split('-').map(Number);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const todayKey = dateKey(new Date(), tz);
-  const base: EventsQuery = { type: typ, categoryCode: cat?.code, teamId: squad?.id, limit: 300 };
+  const base: EventsQuery = { type: typ, categoryCode: cat?.code, teamId: squad?.id, limit: 500 };
   const { events: raw } = await getEvents(
     view === 'mesiac'
       ? { ...base, from: `${mesiac}-01`, to: `${mesiac}-${String(lastDay).padStart(2, '0')}` }
