@@ -45,7 +45,7 @@ interface EventItem {
 const OUR_LOGO = 'https://api.sportnet.online/data/ppo/fk-kosicka-nova-ves.futbalnet.sk/logo';
 
 /** Narodeniny / meniny v kalendári: len krstné meno, druh a družstvo (bez veku). */
-const ITEM_ICON: Record<string, string> = { INDOOR_SHOES: '👟', TURF_SHOES: '👟', CLEATS: '⚽', WINTER_RUNNING_SHOES: '🥾', JUMP_ROPE: '🪢', BALL: '⚽' };
+const ITEM_ICON: Record<string, string> = { INDOOR_SHOES: '👟', TURF_SHOES: '👟', CLEATS: '⚽', WINTER_RUNNING_SHOES: '🥾', JUMP_ROPE: '🪢', BALL: '⚽', WATER_BOTTLE: '💧' };
 
 /** Čo si priniesť na tréning + poznámka trénera. */
 function TrainingNotes({ e, compact }: { e: EventItem; compact?: boolean }) {

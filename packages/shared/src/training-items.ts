@@ -1,5 +1,5 @@
 /** Čo si majú hráči priniesť na tréning (zaškrtáva tréner) a veľkosť lopty. */
-export const TRAINING_ITEMS = ['INDOOR_SHOES', 'TURF_SHOES', 'CLEATS', 'WINTER_RUNNING_SHOES', 'JUMP_ROPE', 'BALL'] as const;
+export const TRAINING_ITEMS = ['INDOOR_SHOES', 'TURF_SHOES', 'CLEATS', 'WINTER_RUNNING_SHOES', 'JUMP_ROPE', 'BALL', 'WATER_BOTTLE'] as const;
 export type TrainingItem = (typeof TRAINING_ITEMS)[number];
 
 export const TRAINING_ITEM_LABELS_SK: Record<TrainingItem, string> = {
@@ -9,6 +9,7 @@ export const TRAINING_ITEM_LABELS_SK: Record<TrainingItem, string> = {
   WINTER_RUNNING_SHOES: 'Zimná obuv na beh',
   JUMP_ROPE: 'Švihadlo',
   BALL: 'Lopta',
+  WATER_BOTTLE: 'Pitný režim (fľaša s vodou)',
 };
 export const TRAINING_ITEM_ICONS: Record<TrainingItem, string> = {
   INDOOR_SHOES: '👟',
@@ -17,6 +18,7 @@ export const TRAINING_ITEM_ICONS: Record<TrainingItem, string> = {
   WINTER_RUNNING_SHOES: '🥾',
   JUMP_ROPE: '🪢',
   BALL: '⚽',
+  WATER_BOTTLE: '💧',
 };
 
 /**
