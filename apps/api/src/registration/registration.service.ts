@@ -234,6 +234,12 @@ export class RegistrationService {
         { key: 'received', label: 'Potvrdenie prijatia', subject: `${subj} – prijali sme ju`, body: `${hello}\n\nďakujeme za registráciu${childName ? ` hráča ${childName}` : ''}. Prihlášku sme prijali a čoskoro sa Vám ozveme s ďalším postupom.` },
         { key: 'missing', label: 'Chýbajúce údaje', subject: `${subj} – doplnenie údajov`, body: `${hello}\n\npri registrácii nám chýbajú niektoré údaje. Odpovedzte, prosím, na tento e-mail a doplňte: ` },
         { key: 'duplicate', label: 'Overujeme duplicitu', subject: `${subj} – overenie`, body: `${hello}\n\nprihlášku práve overujeme, aby nevznikla duplicita v evidencii hráčov. Ozveme sa Vám, hneď ako bude vybavená.` },
+        {
+          key: 'parentExists',
+          label: 'Rodič už je v portáli',
+          subject: `${subj} – prosíme o spätnú väzbu`,
+          body: `${hello}\n\nďakujeme za Váš záujem o registráciu${childName ? ` hráča ${childName}` : ''}. Pri kontrole sme si všimli, že Vás už v portáli evidujeme: pod Vaším menom a e-mailovou adresou máte založený účet zákonného zástupcu a priradené svoje deti. Vďaka tomu môžete využívať služby portálu a máte prehľad o aktivitách svojich detí.\n\nVaša nová registrácia je vedená ako samostatná registrácia dieťaťa s Vaším e-mailom. Neplnoletým deťom však prihlasovacie údaje podľa zákona vytvárať nemôžeme, účet môže mať iba zákonný zástupca, teda Vy.\n\nPomôžte nám, prosím, aby sme registráciu správne vybavili: odpovedzte na tento e-mail (alebo nám napíšte na info@fkknv.sk) a napíšte, z akého dôvodu ste registráciu podali. Napríklad či ide o prihlásenie ďalšieho dieťaťa, alebo ste sa zaregistrovali omylom. Hneď ako sa nám ozvete, registráciu vybavíme.\n\nĎakujeme a prajeme pekný deň.`,
+        },
         { key: 'free', label: 'Voľný text', subject: subj, body: `${hello}\n\n` },
       ],
     };
