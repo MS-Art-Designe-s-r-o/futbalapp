@@ -1,6 +1,10 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import {
   registrationInfoSchema,
+  registrationMessageSchema,
+  registrationReplySchema,
+  type RegistrationMessageInput,
+  type RegistrationReplyInput,
   registrationRequestSchema,
   type RegistrationInfoInput,
   type RegistrationRequestInput,
@@ -57,6 +61,44 @@ export class RegistrationController {
   @Roles('ADMIN', 'MANAGER')
   requestInfo(@Param('id') id: string, @Body() body?: { message?: string }) {
     return this.registrationService.requestInfo(id, body?.message);
+  }
+
+  @Get(':id/messages')
+  @Roles('ADMIN', 'MANAGER')
+  listMessages(@Param('id') id: string) {
+    return this.registrationService.listMessages(id);
+  }
+
+  @Get(':id/messages/templates')
+  @Roles('ADMIN', 'MANAGER')
+  messageTemplates(@Param('id') id: string) {
+    return this.registrationService.messageTemplates(id);
+  }
+
+  @Post(':id/messages/preview')
+  @Roles('ADMIN', 'MANAGER')
+  previewMessage(@Param('id') id: string, @Body(new ZodValidationPipe(registrationMessageSchema)) body: RegistrationMessageInput) {
+    return this.registrationService.previewMessage(id, body);
+  }
+
+  @Post(':id/messages')
+  @Roles('ADMIN', 'MANAGER')
+  sendMessage(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(registrationMessageSchema)) body: RegistrationMessageInput,
+  ) {
+    return this.registrationService.sendMessage(id, user, body);
+  }
+
+  @Post(':id/messages/reply')
+  @Roles('ADMIN', 'MANAGER')
+  addReply(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(registrationReplySchema)) body: RegistrationReplyInput,
+  ) {
+    return this.registrationService.addReply(id, user, body.body);
   }
 
   /** História: ?status=APPROVED|REJECTED|PENDING (bez = všetky) &q=hľadaný text */

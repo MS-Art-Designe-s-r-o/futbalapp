@@ -278,6 +278,23 @@ model RegistrationRequest {
   infoClubAffiliation String?
   /// želaná skupina/družstvo (Team.id)
   requestedTeamId    String?
+  messages           RegistrationMessage[]
+}
+
+/// E-mailová komunikácia klubu s rodičom pri registrácii (OUT = odoslané, IN = ručne zapísaná odpoveď).
+model RegistrationMessage {
+  id            String   @id @default(cuid())
+  registrationId String
+  registration  RegistrationRequest @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  direction     String   @default("OUT")
+  subject       String?
+  body          String
+  toEmail       String?
+  sentById      String?
+  sentByName    String?
+  createdAt     DateTime @default(now())
+
+  @@index([registrationId, createdAt])
 }
 
 /// Žiadosť o presun hráča medzi družstvami. Ak ju podá tréner, ktorý nespravuje

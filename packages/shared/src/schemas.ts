@@ -113,6 +113,15 @@ export const registrationInfoSchema = z.object({
 });
 export type RegistrationInfoInput = z.infer<typeof registrationInfoSchema>;
 
+/** E-mail klubu rodičovi pri registrácii / ručne zapísaná odpoveď rodiča. */
+export const registrationMessageSchema = z.object({
+  subject: z.string().trim().min(3).max(150),
+  body: z.string().trim().min(3).max(5000),
+});
+export type RegistrationMessageInput = z.infer<typeof registrationMessageSchema>;
+export const registrationReplySchema = z.object({ body: z.string().trim().min(1).max(5000) });
+export type RegistrationReplyInput = z.infer<typeof registrationReplySchema>;
+
 export const createMemberSchema = z.object({
   firstName: z.string().min(2).max(60),
   lastName: z.string().min(2).max(60),

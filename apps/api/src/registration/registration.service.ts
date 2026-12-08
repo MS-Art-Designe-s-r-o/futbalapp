@@ -1,9 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { parseRodneCislo, type RegistrationInfoInput, type RegistrationRequestInput } from '@fkknv/shared';
+import {
+  parseRodneCislo,
+  type RegistrationInfoInput,
+  type RegistrationMessageInput, type RegistrationRequestInput } from '@fkknv/shared';
 import { EmailService } from '../notifications/email.service';
 import { PushService } from '../notifications/push.service';
 import { buildInfoRequestEmail } from './info-request-email';
+import { buildRegistrationMessageEmail } from './registration-message-email';
 import { buildNewRegistrationEmail } from './registration-notify-email';
 import { PrismaService } from '../prisma/prisma.service';
 import { SeasonsService } from '../seasons/seasons.service';
@@ -129,9 +133,10 @@ export class RegistrationService {
     const rows = await this.prisma.registrationRequest.findMany({
       where: { status: 'PENDING' },
       orderBy: { createdAt: 'asc' },
+      include: { _count: { select: { messages: true } } },
     });
     // infoToken je tajný (len odkaz v e-maile) — nevracia sa
-    return rows.map(({ infoToken: _token, ...r }) => ({ ...r, hasPhoto: !!r.photoDataUrl }));
+    return rows.map(({ infoToken: _token, _count, ...r }) => ({ ...r, hasPhoto: !!r.photoDataUrl, messageCount: _count.messages }));
   }
 
   /** História registrácií (schválené / zamietnuté / všetky), od najnovších; bez fotky a tajného tokenu. */
@@ -141,11 +146,12 @@ export class RegistrationService {
       where: { ...(st ? { status: st } : {}) },
       orderBy: { createdAt: 'desc' },
       take: 500,
+      include: { _count: { select: { messages: true } } },
     });
     const norm = (v: string | null | undefined) => (v ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
     const needle = norm(q?.trim());
     return rows
-      .map(({ infoToken: _t, photoDataUrl, ...r }) => ({ ...r, hasPhoto: !!photoDataUrl }))
+      .map(({ infoToken: _t, photoDataUrl, _count, ...r }) => ({ ...r, hasPhoto: !!photoDataUrl, messageCount: _count.messages }))
       .filter(
         (r) =>
           !needle ||
@@ -194,6 +200,74 @@ export class RegistrationService {
     const { subject, html } = buildInfoRequestEmail({ parentName, childName, link, message });
     const res = await this.email.send([to], subject, html, 'info@fkknv.sk');
     return { sent: res.sent, ...(res.reason ? { reason: res.reason } : {}), to, link };
+  }
+
+  // ---------------------------------------------------------------------
+  // E-mailová komunikácia s rodičom
+  // ---------------------------------------------------------------------
+
+  private async loadForMessage(id: string) {
+    const r = await this.prisma.registrationRequest.findUnique({ where: { id } });
+    if (!r) throw new NotFoundException('Prihláška neexistuje');
+    const to = r.parentEmail || r.playerEmail || null;
+    if (!to) throw new BadRequestException('Prihláška nemá vyplnený e-mail rodiča ani hráča');
+    const parentName = [r.parentFirstName, r.parentLastName].filter(Boolean).join(' ') || undefined;
+    const childName = [r.childFirstName, r.childLastName].filter(Boolean).join(' ') || undefined;
+    return { r, to, parentName, childName };
+  }
+
+  async listMessages(id: string) {
+    const exists = await this.prisma.registrationRequest.findUnique({ where: { id }, select: { id: true } });
+    if (!exists) throw new NotFoundException('Prihláška neexistuje');
+    return this.prisma.registrationMessage.findMany({ where: { registrationId: id }, orderBy: { createdAt: 'asc' } });
+  }
+
+  /** Predvyplnené šablóny pre okno „Napísať rodičovi“. */
+  async messageTemplates(id: string) {
+    const { to, parentName, childName } = await this.loadForMessage(id);
+    const hello = parentName ? `Dobrý deň, ${parentName},` : 'Dobrý deň,';
+    const who = childName ? ` ${childName}` : '';
+    const subj = `Registrácia${who}`;
+    return {
+      to,
+      templates: [
+        { key: 'received', label: 'Potvrdenie prijatia', subject: `${subj} – prijali sme ju`, body: `${hello}\n\nďakujeme za registráciu${childName ? ` hráča ${childName}` : ''}. Prihlášku sme prijali a čoskoro sa Vám ozveme s ďalším postupom.` },
+        { key: 'missing', label: 'Chýbajúce údaje', subject: `${subj} – doplnenie údajov`, body: `${hello}\n\npri registrácii nám chýbajú niektoré údaje. Odpovedzte, prosím, na tento e-mail a doplňte: ` },
+        { key: 'duplicate', label: 'Overujeme duplicitu', subject: `${subj} – overenie`, body: `${hello}\n\nprihlášku práve overujeme, aby nevznikla duplicita v evidencii hráčov. Ozveme sa Vám, hneď ako bude vybavená.` },
+        { key: 'free', label: 'Voľný text', subject: subj, body: `${hello}\n\n` },
+      ],
+    };
+  }
+
+  async previewMessage(id: string, input: RegistrationMessageInput) {
+    const { to, childName } = await this.loadForMessage(id);
+    return { to, subject: input.subject, html: buildRegistrationMessageEmail({ childName, body: input.body }) };
+  }
+
+  async sendMessage(id: string, user: { id: string; firstName?: string; lastName?: string }, input: RegistrationMessageInput) {
+    const { to, childName } = await this.loadForMessage(id);
+    const html = buildRegistrationMessageEmail({ childName, body: input.body });
+    const res = await this.email.send([to], input.subject, html, 'info@fkknv.sk');
+    if (!res.sent) return { sent: false, reason: res.reason, to };
+    const sentByName = await this.userName(user.id);
+    const message = await this.prisma.registrationMessage.create({
+      data: { registrationId: id, direction: 'OUT', subject: input.subject, body: input.body, toEmail: to, sentById: user.id, sentByName },
+    });
+    return { sent: true, to, message };
+  }
+
+  /** Ručný zápis odpovede rodiča (prišla na info@fkknv.sk) — len evidencia v portáli. */
+  async addReply(id: string, user: { id: string }, body: string) {
+    const exists = await this.prisma.registrationRequest.findUnique({ where: { id }, select: { id: true } });
+    if (!exists) throw new NotFoundException('Prihláška neexistuje');
+    return this.prisma.registrationMessage.create({
+      data: { registrationId: id, direction: 'IN', body, sentById: user.id, sentByName: await this.userName(user.id) },
+    });
+  }
+
+  private async userName(userId: string): Promise<string | null> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true } });
+    return u ? `${u.firstName} ${u.lastName}`.trim() : null;
   }
 
   private async findByInfoToken(token: string) {

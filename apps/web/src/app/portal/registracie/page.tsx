@@ -40,6 +40,7 @@ interface RegRequest {
   infoClubAffiliation?: string | null;
   requestedTeamId?: string | null;
   hasPhoto?: boolean | null;
+  messageCount?: number;
 }
 
 interface InfoPreview {
@@ -242,6 +243,7 @@ export default function RegistrationsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [approved, setApproved] = useState<ApprovedResult | null>(null);
   const [detail, setDetail] = useState<RegRequest | null>(null);
+  const [mailTo, setMailTo] = useState<RegRequest | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -360,6 +362,11 @@ export default function RegistrationsPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {(r.parentEmail || r.playerEmail) && (
+                  <Button variant="ghost" disabled={busyId === r.id} onClick={() => setMailTo(r)}>
+                    ✉ Napísať rodičovi{r.messageCount ? ` (${r.messageCount})` : ''}
+                  </Button>
+                )}
                 <Button variant="ghost" disabled={busyId === r.id} onClick={() => setDetail(r)}>
                   Detail / priradiť
                 </Button>
@@ -379,6 +386,8 @@ export default function RegistrationsPage() {
         (import z futbalnetu alebo skoršia registrácia), priradí sa k rodičovi bez vytvorenia duplikátu.
       </p>
       </>)}
+
+      {mailTo && <MessageModal request={mailTo} onClose={() => setMailTo(null)} onChanged={load} />}
 
       {detail && (
         <RegDetailModal
@@ -471,6 +480,7 @@ function RegDetailModal({
   const [selected, setSelected] = useState<string[]>([]);
   const [teams, setTeams] = useState<TeamLite[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [mailOpen, setMailOpen] = useState(false);
   const [requestedAt, setRequestedAt] = useState<string | null>(request.infoRequestedAt ?? null);
 
   const isParentType = request.applicantType === 'PARENT';
@@ -601,8 +611,15 @@ function RegDetailModal({
             ) : (
               <p className="text-xs text-gray-500">Rodič nemá uvedený e-mail.</p>
             )}
+            {request.parentEmail && (
+              <Button variant="ghost" className="ml-2" onClick={() => setMailOpen(true)} disabled={busy}>
+                ✉ Napísať rodičovi
+              </Button>
+            )}
           </section>
         )}
+
+        {mailOpen && <MessageModal request={request} onClose={() => setMailOpen(false)} onChanged={onChanged} />}
 
         {previewOpen && (
           <InfoRequestModal
@@ -770,6 +787,204 @@ function InfoRequestModal({
           </div>
         </div>
       )}
+    </Modal>
+  );
+}
+
+interface RegMessage {
+  id: string;
+  direction: 'OUT' | 'IN';
+  subject: string | null;
+  body: string;
+  toEmail: string | null;
+  sentByName: string | null;
+  createdAt: string;
+}
+interface MsgTemplate {
+  key: string;
+  label: string;
+  subject: string;
+  body: string;
+}
+
+/** E-mailová komunikácia s rodičom pri registrácii: história, šablóny, náhľad, odoslanie, ručný zápis odpovede. */
+function MessageModal({
+  request,
+  onClose,
+  onChanged,
+}: {
+  request: RegRequest;
+  onClose: () => void;
+  onChanged: () => void | Promise<void>;
+}) {
+  const [messages, setMessages] = useState<RegMessage[]>([]);
+  const [templates, setTemplates] = useState<MsgTemplate[]>([]);
+  const [to, setTo] = useState<string | null>(null);
+  const [tpl, setTpl] = useState('');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [html, setHtml] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [reply, setReply] = useState('');
+  const [showReply, setShowReply] = useState(false);
+
+  const loadMessages = useCallback(async () => {
+    try {
+      setMessages(await api<RegMessage[]>(`/registration/${request.id}/messages`));
+    } catch {
+      /* história nie je kritická */
+    }
+  }, [request.id]);
+
+  useEffect(() => {
+    void loadMessages();
+    api<{ to: string; templates: MsgTemplate[] }>(`/registration/${request.id}/messages/templates`)
+      .then((r) => {
+        setTo(r.to);
+        setTemplates(r.templates);
+        const first = r.templates[0];
+        if (first) {
+          setTpl(first.key);
+          setSubject(first.subject);
+          setBody(first.body);
+        }
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Načítanie zlyhalo'));
+  }, [request.id, loadMessages]);
+
+  useEffect(() => {
+    if (subject.trim().length < 3 || body.trim().length < 3) {
+      setHtml('');
+      return;
+    }
+    const t = setTimeout(() => {
+      api<{ html: string }>(`/registration/${request.id}/messages/preview`, {
+        method: 'POST',
+        body: JSON.stringify({ subject, body }),
+      })
+        .then((p) => setHtml(p.html))
+        .catch(() => {});
+    }, 400);
+    return () => clearTimeout(t);
+  }, [request.id, subject, body]);
+
+  function pick(t: MsgTemplate) {
+    setTpl(t.key);
+    setSubject(t.subject);
+    setBody(t.body);
+  }
+
+  async function send() {
+    setSending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api<{ sent: boolean; reason?: string; to: string }>(`/registration/${request.id}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ subject, body }),
+      });
+      if (res.sent) {
+        setNotice(`E-mail bol odoslaný na ${res.to}.`);
+        await loadMessages();
+        void onChanged();
+      } else {
+        setError(`E-mail sa nepodarilo odoslať${res.reason ? `: ${res.reason}` : ''}.`);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Odoslanie zlyhalo');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function saveReply() {
+    setError(null);
+    try {
+      await api(`/registration/${request.id}/messages/reply`, { method: 'POST', body: JSON.stringify({ body: reply }) });
+      setReply('');
+      setShowReply(false);
+      await loadMessages();
+      void onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Uloženie zlyhalo');
+    }
+  }
+
+  const who = [request.childFirstName, request.childLastName].filter(Boolean).join(' ') || [request.parentFirstName, request.parentLastName].filter(Boolean).join(' ');
+
+  return (
+    <Modal open onClose={onClose} title={`Napísať rodičovi — ${who}`} wide>
+      <div className="space-y-3">
+        <ErrorText>{error}</ErrorText>
+        {notice && <p className="text-sm text-green-700">{notice}</p>}
+        <p className="text-sm text-gray-700">
+          <strong>Komu:</strong> {to ?? '…'} · <strong>Odpovede na:</strong> info@fkknv.sk
+        </p>
+
+        {messages.length > 0 && (
+          <div className="max-h-48 space-y-1 overflow-y-auto rounded border border-club-100 p-2">
+            <p className="text-xs font-semibold uppercase text-gray-500">Komunikácia</p>
+            {messages.map((m) => (
+              <div key={m.id} className={`rounded border-l-4 bg-club-50 p-2 text-sm ${m.direction === 'IN' ? 'border-green-500' : 'border-club-500'}`}>
+                <p className="text-xs text-gray-500">
+                  <strong>{m.direction === 'IN' ? 'Odpoveď rodiča (zapísal ' : 'Odoslané ('}{m.sentByName ?? 'klub'})</strong>
+                  {' · '}
+                  {new Date(m.createdAt).toLocaleString('sk-SK')}
+                  {m.subject ? ` · ${m.subject}` : ''}
+                </p>
+                <p className="whitespace-pre-wrap text-gray-800">{m.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {templates.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => pick(t)}
+              className={`rounded-full px-3 py-1 text-sm ${tpl === t.key ? 'bg-club-600 text-white' : 'bg-club-50 text-club-700'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div>
+          <label className={labelCls}>Predmet</label>
+          <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} className={inputCls} />
+        </div>
+        <div>
+          <label className={labelCls}>Správa</label>
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} maxLength={5000} className={inputCls} />
+        </div>
+        {html && (
+          <iframe title="Náhľad e-mailu" srcDoc={html} sandbox="" className="w-full border border-gray-200 bg-white" style={{ height: 420 }} />
+        )}
+
+        {showReply ? (
+          <div className="rounded border border-club-100 p-2">
+            <label className={labelCls}>Odpoveď rodiča (text z e-mailu)</label>
+            <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={5000} className={inputCls} />
+            <div className="mt-2 flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setShowReply(false)}>Zrušiť</Button>
+              <Button onClick={() => void saveReply()} disabled={!reply.trim()}>Zapísať odpoveď</Button>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button variant="ghost" onClick={() => setShowReply(true)}>+ Zapísať odpoveď rodiča</Button>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={onClose} disabled={sending}>Zavrieť</Button>
+            <Button onClick={() => void send()} disabled={sending || !to || subject.trim().length < 3 || body.trim().length < 3}>
+              {sending ? 'Odosielam…' : 'Odoslať e-mail'}
+            </Button>
+          </div>
+        </div>
+      </div>
     </Modal>
   );
 }
