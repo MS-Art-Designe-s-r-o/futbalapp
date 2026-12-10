@@ -11,6 +11,12 @@ export const fmtDay = (iso: string, tz?: string | null) => dt(iso, { day: 'numer
 export const fmtMonthShort = (iso: string, tz?: string | null) => dt(iso, { month: 'short', year: 'numeric' }, tz).toUpperCase();
 export const fmtMonthOnly = (iso: string, tz?: string | null) => dt(iso, { month: 'short' }, tz).replace('.', '').toUpperCase();
 export const fmtTime = (iso: string, tz?: string | null) => dt(iso, { hour: '2-digit', minute: '2-digit' }, tz);
+/** „17:00 – 18:30"; bez konca (alebo neplatného konca) len „17:00". */
+export function fmtTimeRange(startIso: string, endIso: string | null | undefined, tz?: string | null): string {
+  const start = fmtTime(startIso, tz);
+  if (!endIso || new Date(endIso).getTime() <= new Date(startIso).getTime()) return start;
+  return `${start} – ${fmtTime(endIso, tz)}`;
+}
 export const fmtDate = (iso: string, tz?: string | null) => dt(iso, { day: 'numeric', month: 'long', year: 'numeric' }, tz);
 
 export const isMatchType = (t: string) => t === 'MATCH' || t === 'TOURNAMENT';

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { PublicEventDto } from '@fkknv/shared';
 import { categoryColor, eventTypeColor } from '@/lib/colors';
-import { dateKey, fmtTime, isMatchType } from '@/lib/verejne/format';
+import { dateKey, fmtTime, fmtTimeRange, isMatchType } from '@/lib/verejne/format';
 
 const WEEKDAYS = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
 
@@ -58,7 +58,7 @@ export default function MonthGrid({ month, events, tz }: { month: string; events
                   <Link
                     key={e.id}
                     href={`/kalendar/${encodeURIComponent(e.id)}`}
-                    title={`${time} · ${label(e)}`}
+                    title={`${fmtTimeRange(e.startAt, e.endAt, tz)} · ${label(e)}`}
                     className={`cal-ev${match ? ' match' : ''}`}
                     style={{ backgroundColor: c.bg, color: c.text, borderLeftColor: c.text }}
                   >

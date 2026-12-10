@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import type { PublicEventDto } from '@fkknv/shared';
-import { dateKey, eventScore, fmtTime, isMatchType } from '@/lib/verejne/format';
+import { dateKey, eventScore, fmtTime, fmtTimeRange, isMatchType } from '@/lib/verejne/format';
+
+function fmtEnd(e: { startAt: string; endAt?: string | null }, tz: string): string | null {
+  const r = fmtTimeRange(e.startAt, e.endAt, tz);
+  return r.includes(' – ') ? r.split(' – ')[1]! : null;
+}
 import StateBadge from './StateBadge';
 
 const COLORS = { MATCH: '#ff8a5c', TRAINING: '#c8f567', TOURNAMENT: '#ffd24d' } as const;
@@ -39,7 +44,7 @@ export default function DayCards({ events, tz }: { events: PublicEventDto[]; tz:
                   return (
                     <li key={e.id} style={{ borderLeftColor: color }}>
                       <Link href={`/kalendar/${encodeURIComponent(e.id)}`}>
-                        <span className="dc-time">{fmtTime(e.startAt, tz)}</span>
+                        <span className="dc-time">{fmtTime(e.startAt, tz)}{fmtEnd(e, tz) ? <small className="dc-end">do {fmtEnd(e, tz)}</small> : null}</span>
                         <span className="dc-body">
                           <span className="dc-meta">
                             <span className="dc-kind" style={{ color }}>

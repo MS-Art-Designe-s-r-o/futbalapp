@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import type { PublicEventDto } from '@fkknv/shared';
-import { eventHeading, eventScore, fmtDay, fmtMonthShort, fmtTime, isMatchType } from '@/lib/verejne/format';
+import { eventHeading, eventScore, fmtDay, fmtMonthShort, fmtTimeRange, isMatchType } from '@/lib/verejne/format';
 import StateBadge from './StateBadge';
 
 function subline(e: PublicEventDto, tz: string): string {
-  const time = fmtTime(e.startAt, tz);
+  const time = fmtTimeRange(e.startAt, e.endAt, tz);
   if (isMatchType(e.type) && e.match) {
     const score = eventScore(e);
     return `${time} · ${e.match.isHome ? 'Doma' : 'Vonku'}${score ? ` · ${score}` : ''}${e.match.competition ? ` · ${e.match.competition}` : ''}`;

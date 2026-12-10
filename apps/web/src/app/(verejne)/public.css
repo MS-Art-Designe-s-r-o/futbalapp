@@ -158,6 +158,7 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .day-card li{border-top:1px solid var(--line);border-left:4px solid}
 .day-card li>a{display:flex;gap:10px;padding:10px 12px;color:inherit}
 .day-card li>a:hover{background:#1a2832}
+.dc-end{display:block;margin-top:5px;font:600 11px/1 var(--body,inherit);opacity:.65;white-space:nowrap}
 .dc-time{width:46px;flex:none;font:700 22px/1 var(--head);font-variant-numeric:tabular-nums;padding-top:2px}
 .dc-body{min-width:0;flex:1;line-height:1.25}
 .dc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
