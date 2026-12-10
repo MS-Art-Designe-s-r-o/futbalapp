@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, FlatList, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { eventTypeColor, trainingItemTexts, formatEventDateSk, formatEventDateTimeSk, formatEventTimeSk, groupGreetingsByDay, todayIsoBratislava, type GreetingDay } from '@fkknv/shared';
+import { eventTypeColor, trainingItemTexts, formatEventDateSk, formatEventDateTimeSk, formatEventTimeSk, formatEventEndTimeSk, formatEventTimeRangeSk, groupGreetingsByDay, todayIsoBratislava, type GreetingDay } from '@fkknv/shared';
 import { api, setToken } from '@/api';
 import { flush } from '@/offline';
 import { registerForPushNotifications } from '@/notifications';
@@ -17,6 +17,7 @@ interface EventItem {
   type: string;
   title: string;
   startAt: string;
+  endAt?: string | null;
   location: string | null;
   address?: string | null;
   parentEventId?: string | null;
@@ -176,7 +177,10 @@ function EventStrip({ events, showMedia, onOpen }: { events: EventItem[]; showMe
                   const media = showMedia && e.type === 'TRAINING' ? `${e._count?.videos ? ' 🎥' : ''}${e._count?.photos ? ' 📷' : ''}` : '';
                   return (
                     <Pressable key={e.id} onPress={() => onOpen(e)} style={[styles.eItem, { borderLeftColor: k.color }]}>
-                      <Text style={styles.eTime}>{formatEventTimeSk(e.startAt)}</Text>
+                      <View style={styles.eTimeCol}>
+                        <Text style={styles.eTime}>{formatEventTimeSk(e.startAt)}</Text>
+                        {formatEventEndTimeSk(e.startAt, e.endAt) ? <Text style={styles.eTimeEnd}>do {formatEventEndTimeSk(e.startAt, e.endAt)}</Text> : null}
+                      </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.eKind, { color: k.color }]}>{k.label}{m ? ` · ${m.isHome ? 'DOMA' : 'VONKU'}` : ''}</Text>
                         <View style={styles.eTitleRow}>
@@ -396,7 +400,7 @@ export default function DashboardScreen() {
           {isNominated && <Text style={styles.nomBadge}>Nominovaný</Text>}
         </View>
         <Text style={styles.cardMeta}>
-          {formatEventDateTimeSk(item.startAt)}
+          {formatEventDateSk(item.startAt)}, {formatEventTimeRangeSk(item.startAt, item.endAt)}
           {item.location ? ' · ' : ''}
           {item.location ? (
             item.address ? (
@@ -815,7 +819,9 @@ const styles = StyleSheet.create({
   eCard: { width: 232 },
   eEmpty: { color: ui.muted, fontSize: 12, padding: 14, borderTopWidth: 1, borderTopColor: ui.line },
   eItem: { flexDirection: 'row', gap: 9, paddingHorizontal: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: ui.line, borderLeftWidth: 4 },
-  eTime: { color: ui.ink, fontSize: 17, fontWeight: '800', width: 46 },
+  eTimeCol: { width: 52 },
+  eTime: { color: ui.ink, fontSize: 17, fontWeight: '800' },
+  eTimeEnd: { color: ui.muted, fontSize: 11, fontWeight: '600', marginTop: 1 },
   eKind: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
   eTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
   eLogo: { width: 20, height: 20 },
