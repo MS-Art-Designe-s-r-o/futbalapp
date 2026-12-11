@@ -11,6 +11,8 @@ import {
   defaultEventMinutes,
   formatEventDateTimeSk,
   formatEventTimeSk,
+  formatEventEndTimeSk,
+  formatEventTimeRangeSk,
   groupGreetingsByDay,
   todayIsoBratislava,
   type SurfaceCode,
@@ -601,7 +603,12 @@ function UpcomingDayCards({
                       const nom = !!e.match && nominated.has(e.match.id);
                       const body = (
                         <div className="flex gap-2.5 px-3 py-2.5">
-                          <span className="w-11 shrink-0 pt-0.5 text-xl font-bold leading-none tabular-nums text-club-900">{formatEventTimeSk(e.startAt)}</span>
+                          <span className="w-12 shrink-0 pt-0.5 text-club-900">
+                            <span className="block text-xl font-bold leading-none tabular-nums">{formatEventTimeSk(e.startAt)}</span>
+                            {formatEventEndTimeSk(e.startAt, e.endAt) && (
+                              <span className="mt-1 block text-[11px] font-semibold leading-none text-gray-500">do {formatEventEndTimeSk(e.startAt, e.endAt)}</span>
+                            )}
+                          </span>
                           <span className="min-w-0 flex-1 leading-tight">
                             <span className="flex flex-wrap items-center gap-1.5">
                               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest" style={{ color: k.color }}>
@@ -822,7 +829,7 @@ function MonthView({
                         const href = eventHref(me, e);
                         // zápas: farba podľa kategórie družstva + písomné označenie družstva
                         const c = e.team ? categoryColor(e.team.teamCategory.code) : eventTypeColor(e.type);
-                        const time = formatEventTimeSk(e.startAt);
+                        const time = formatEventTimeRangeSk(e.startAt, e.endAt);
                         const isNominated = !!e.match && nominated.has(e.match.id);
                         // zápas aj tréning: názov družstva (bez medzier) hneď za časom;
                         // tréning má formát „U15A Tréning" (družstvo, potom typ)
@@ -857,7 +864,7 @@ function MonthView({
                           <Link
                             key={e.id}
                             href={href}
-                            title={`${time}${e.endAt ? `–${formatEventTimeSk(e.endAt)}` : ''} · ${label}`}
+                            title={`${time} · ${label}`}
                             onClick={(ev) => ev.stopPropagation()}
                             className={`flex items-center gap-1 truncate rounded-sm py-0.5 pl-1.5 pr-1 text-[11px] leading-snug hover:brightness-125 ${
                               e.match ? 'font-semibold' : 'opacity-80'
@@ -870,7 +877,7 @@ function MonthView({
                         ) : (
                           <div
                             key={e.id}
-                            title={`${time}${e.endAt ? `–${formatEventTimeSk(e.endAt)}` : ''} · ${label}`}
+                            title={`${time} · ${label}`}
                             className={`flex items-center gap-1 truncate  rounded-sm py-0.5 pl-1.5 pr-1 text-[11px] leading-snug hover:brightness-125 ${
                               e.match ? 'font-semibold' : 'opacity-80'
                             }`}

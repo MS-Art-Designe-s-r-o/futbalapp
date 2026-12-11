@@ -2,7 +2,7 @@
 
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { SURFACE_LABELS_SK, formatEventDateTimeSk, type SurfaceCode } from '@fkknv/shared';
+import { SURFACE_LABELS_SK, formatEventDateSk, formatEventTimeRangeSk, type SurfaceCode } from '@fkknv/shared';
 import { api } from '@/lib/api';
 import { coachTeams, isStaff, useMe } from '@/lib/auth';
 import { Card, PlayerPos } from '@/components/ui';
@@ -120,7 +120,7 @@ export default function AttendancePage({ params }: { params: Promise<{ id: strin
             </p>
             <h1 className="text-2xl font-bold text-club-900">{event.title}</h1>
             <p className="text-sm text-gray-500">
-              {event.team?.name} · {formatEventDateTimeSk(event.startAt)}
+              {event.team?.name} · {formatEventDateSk(event.startAt)}, {formatEventTimeRangeSk(event.startAt, event.endAt)}
               {event.location ? ` · ${event.location}` : ''}
               {event.surface ? ` · ${SURFACE_LABELS_SK[event.surface]}` : ''} · Prítomní: {present}/
               {event.attendances.length}
