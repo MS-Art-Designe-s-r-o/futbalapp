@@ -24,6 +24,8 @@ enum Role {
 }
 
 model User {
+  pollsCreated Poll[]     @relation("PollAuthor")
+  pollVotes    PollVote[]
   lostItemsCreated LostItem[]      @relation("LostItemCreator")
   lostItemClaims   LostItemClaim[]
   id           String     @id @default(cuid())
@@ -400,6 +402,7 @@ model TeamCategory {
 /// Družstvo pod vekovou kategóriou (napr. "U10 A", "U10 B").
 /// Pri jednom družstve na kategóriu sa volá jednoducho podľa kódu ("U10").
 model Team {
+  polls PollTeam[]
   lostItems LostItem[]
   id             String @id @default(cuid())
   teamCategoryId String
@@ -1514,4 +1517,61 @@ model LostItemClaim {
   user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([itemId, userId])
+}
+
+/// Anketa — tréner pre svoje družstvá, vedenie pre celý klub. Hlasujú hráči aj rodičia (1 hlas na účet).
+model Poll {
+  id          String    @id @default(cuid())
+  question    String
+  description String?
+  authorId    String
+  isDemo      Boolean   @default(false)
+  closesAt    DateTime
+  /// skoré uzavretie autorom
+  closedAt    DateTime?
+  /// kedy sa rozposlal výsledok (push + e-mail); null = ešte nie
+  resultSentAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  author  User         @relation("PollAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  options PollOption[]
+  /// prázdne = celý klub (len vedenie)
+  teams   PollTeam[]
+  votes   PollVote[]
+
+  @@index([closesAt])
+}
+
+model PollOption {
+  id        String @id @default(cuid())
+  pollId    String
+  label     String
+  sortOrder Int    @default(0)
+
+  poll  Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes PollVote[]
+}
+
+model PollTeam {
+  pollId String
+  teamId String
+
+  poll Poll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([pollId, teamId])
+}
+
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
 }

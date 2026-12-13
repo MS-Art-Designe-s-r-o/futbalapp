@@ -30,6 +30,7 @@ export default function RootLayout() {
     if (data?.type === 'task') router.push('/tasks');
     else if (data?.type === 'chat' && data.channelId) router.push(`/chat/${data.channelId}`);
     else if (data?.type === 'lost-found') router.push('/lost-found');
+    else if (data?.type === 'poll') router.push('/polls');
     else if (data?.type === 'news') router.push(data.newsId ? `/news/${data.newsId}` : '/news');
   }, [lastResponse, router]);
 
@@ -54,6 +55,7 @@ export default function RootLayout() {
         <Stack.Screen name="previerky/nova" options={{ title: 'Nové testovanie' }} />
         <Stack.Screen name="tasks/index" options={{ title: 'Úlohy' }} />
         <Stack.Screen name="lost-found/index" options={{ title: 'Straty a nálezy' }} />
+        <Stack.Screen name="polls/index" options={{ title: 'Ankety' }} />
         <Stack.Screen name="match/[id]/index" options={{ title: 'Zápas' }} />
         <Stack.Screen name="match/[id]/nomination" options={{ title: 'Nominácia' }} />
         <Stack.Screen name="tournament/[id]" options={{ title: 'Turnaj' }} />

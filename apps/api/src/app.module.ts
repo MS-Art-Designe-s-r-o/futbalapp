@@ -10,6 +10,7 @@ import { MembersModule } from './members/members.module';
 import { TransfersModule } from './transfers/transfers.module';
 import { TasksModule } from './tasks/tasks.module';
 import { LostFoundModule } from './lost-found/lost-found.module';
+import { PollsModule } from './polls/polls.module';
 import { SeasonsModule } from './seasons/seasons.module';
 import { RegistrationModule } from './registration/registration.module';
 import { EventsModule } from './events/events.module';
@@ -44,6 +45,7 @@ import { HealthController } from './health.controller';
     TransfersModule,
     TasksModule,
     LostFoundModule,
+    PollsModule,
     SeasonsModule,
     RegistrationModule,
     EventsModule,
