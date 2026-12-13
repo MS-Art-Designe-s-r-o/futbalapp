@@ -46,6 +46,9 @@ export default function PollsPage() {
   }, []);
   useEffect(load, [load]);
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('nova') === '1') setAdding(true);
+  }, []);
+  useEffect(() => {
     if (manage) api<Team[]>('/seasons/teams').then(setTeams).catch(() => {});
   }, [manage]);
 

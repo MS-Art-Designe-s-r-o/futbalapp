@@ -85,7 +85,7 @@ export default function DashboardPage() {
       </div>
 
       {canManage(me) && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Link
             href="/portal/prehlady/dochadzka"
             className="fk-card fk-link flex items-center gap-4"
@@ -108,10 +108,19 @@ export default function DashboardPage() {
               <span className="fk-desc mt-1 block">Zadania a ich plnenie</span>
             </span>
           </Link>
+          <Link href="/portal/ankety?nova=1" className="fk-card fk-link flex items-center gap-4">
+            <span className="text-3xl">🗳</span>
+            <span>
+              <span className="fk-kicker">Ankety</span>
+              <span className="fk-title mt-1">Nová anketa</span>
+              <span className="fk-desc mt-1 block">Opýtajte sa rodičov a hráčov družstva</span>
+            </span>
+          </Link>
         </div>
       )}
 
       {staff && <StaffTiles />}
+      <OpenPolls />
       <MatchConfirmations />
       <NominationRequestsPanel />
       <RegistrationCards staff={staff} />
@@ -125,6 +134,46 @@ export default function DashboardPage() {
 
       <PlayedMatches matches={played} />
     </div>
+  );
+}
+
+interface OpenPoll {
+  id: string;
+  question: string;
+  open: boolean;
+  canVote: boolean;
+  myOptionId: string | null;
+  closesAt: string;
+  teams: Array<{ name: string }>;
+}
+
+/** Ankety, v ktorých ešte nehlasoval (rodič / hráč) — odkaz na hlasovanie. */
+function OpenPolls() {
+  const [polls, setPolls] = useState<OpenPoll[]>([]);
+  useEffect(() => {
+    api<OpenPoll[]>('/polls')
+      .then((l) => setPolls(l.filter((p) => p.open && p.canVote && !p.myOptionId).slice(0, 3)))
+      .catch(() => {});
+  }, []);
+  if (polls.length === 0) return null;
+  return (
+    <section>
+      <h2 className="mb-3 font-bold text-club-900">Ankety čakajúce na váš hlas</h2>
+      <div className="space-y-2">
+        {polls.map((p) => (
+          <Link key={p.id} href="/portal/ankety" className="fk-card fk-link flex flex-wrap items-center gap-3">
+            <span className="text-2xl">🗳</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-club-900">{p.question}</b>
+              <span className="text-xs text-gray-500">
+                {p.teams.length ? p.teams.map((t) => t.name).join(', ') : 'Celý klub'} · do {new Date(p.closesAt).getDate()}. {new Date(p.closesAt).getMonth() + 1}.
+              </span>
+            </span>
+            <span className="text-sm font-semibold text-club-700">Hlasovať →</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
