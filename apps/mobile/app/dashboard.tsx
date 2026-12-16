@@ -216,10 +216,40 @@ function EventStrip({ events, showMedia, onOpen }: { events: EventItem[]; showMe
   );
 }
 
+interface CalPoll {
+  id: string;
+  question: string;
+  closesAt: string;
+  open: boolean;
+  myOptionId: string | null;
+  canVote: boolean;
+}
+
+/** Karty ankiet s uzávierkou — ťuknutím sa otvorí hlasovanie. */
+function PollStrip({ polls }: { polls: CalPoll[] }) {
+  const router = useRouter();
+  return (
+    <View style={{ marginHorizontal: 12, gap: 6, marginBottom: 6 }}>
+      {polls.map((p) => {
+        const d = new Date(p.closesAt);
+        return (
+          <Pressable key={p.id} style={styles.pollChip} onPress={() => router.push('/polls')}>
+            <Text style={styles.pollChipText} numberOfLines={2}>🗳 {p.question}</Text>
+            <Text style={styles.pollChipSub}>
+              uzávierka {d.getDate()}. {d.getMonth() + 1}.{p.canVote && !p.myOptionId ? ' · Hlasovať' : ''}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 type Row =
   | { kind: 'header'; label: string; key: string }
   | { kind: 'event'; e: EventItem; key: string }
   | { kind: 'greetings'; days: GreetingDay[]; key: string }
+  | { kind: 'polls'; polls: CalPoll[]; key: string }
   | { kind: 'strip'; key: string };
 type ViewMode = 'upcoming' | 'month';
 
@@ -256,6 +286,7 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [greetings, setGreetings] = useState<Greeting[]>([]);
+  const [polls, setPolls] = useState<CalPoll[]>([]);
   const [cards, setCards] = useState<RegCard[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [updChecking, setUpdChecking] = useState(false);
@@ -319,6 +350,7 @@ export default function DashboardScreen() {
         const gTo = view === 'month' ? new Date(month.getFullYear(), month.getMonth() + 1, 0) : new Date(Date.now() + 30 * 86_400_000);
         api<Greeting[]>(`/greetings/calendar?from=${ymd(gFrom)}&to=${ymd(gTo)}`).then(setGreetings).catch(() => setGreetings([]));
       }
+      api<CalPoll[]>('/polls').then((l) => setPolls(l.filter((p) => p.open))).catch(() => setPolls([]));
       api<RegCard[]>('/members/registration-cards').then(setCards).catch(() => {});
       api<Array<{ matchId: string }>>('/matches/my/nominated')
         .then((rows) => setNominated(new Set(rows.map((r) => r.matchId))))
@@ -352,6 +384,10 @@ export default function DashboardScreen() {
   }
 
   const rows: Row[] = [];
+  if (polls.length) {
+    rows.push({ kind: 'header', label: 'Ankety — uzávierka', key: 'h-p' });
+    rows.push({ kind: 'polls', polls, key: 'p-list' });
+  }
   if (greetings.length) {
     rows.push({ kind: 'header', label: 'Narodeniny a meniny', key: 'h-g' });
     rows.push({ kind: 'greetings', days: groupGreetingsByDay(greetings), key: 'g-days' });
@@ -554,6 +590,7 @@ export default function DashboardScreen() {
           renderItem={({ item: row }) => {
             if (row.kind === 'header') return <Text style={styles.heading}>{row.label}</Text>;
             if (row.kind === 'greetings') return <GreetingStrip days={row.days} />;
+            if (row.kind === 'polls') return <PollStrip polls={row.polls} />;
             if (row.kind === 'strip') return <EventStrip events={events} showMedia={canManage(me)} onOpen={openEvent} />;
             return renderEventCard(row.e);
           }}
@@ -563,6 +600,7 @@ export default function DashboardScreen() {
           month={month}
           events={events}
           greetings={greetings}
+          polls={polls}
           refreshing={refreshing}
           onRefresh={onRefresh}
           onPrev={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
@@ -607,6 +645,7 @@ function MonthPane({
   month,
   events,
   greetings,
+  polls,
   refreshing,
   onRefresh,
   onPrev,
@@ -616,6 +655,7 @@ function MonthPane({
   month: Date;
   events: EventItem[];
   greetings: Greeting[];
+  polls: CalPoll[];
   refreshing: boolean;
   onRefresh: () => void;
   onPrev: () => void;
@@ -647,6 +687,12 @@ function MonthPane({
   for (const g of greetings) {
     const [gy, gm, gd] = g.date.split('-').map(Number);
     if (gy === y && gm === m + 1 && gd) greetByDay.set(gd, [...(greetByDay.get(gd) ?? []), g]);
+  }
+
+  const pollByDay = new Map<number, CalPoll[]>();
+  for (const p of polls) {
+    const pd = new Date(p.closesAt);
+    if (pd.getFullYear() === y && pd.getMonth() === m) pollByDay.set(pd.getDate(), [...(pollByDay.get(pd.getDate()) ?? []), p]);
   }
 
   const startWeekday = (new Date(y, m, 1).getDay() + 6) % 7; // Po = 0
@@ -712,6 +758,9 @@ function MonthPane({
                       {dayEvents.slice(0, 3).map((e) => (
                         <View key={e.id} style={[styles.dot, { backgroundColor: eventTypeColor(e.type).bg }]} />
                       ))}
+                      {(pollByDay.get(d) ?? []).slice(0, 1).map((p) => (
+                        <View key={`p${p.id}`} style={[styles.dot, { backgroundColor: '#5a9bff' }]} />
+                      ))}
                       {(greetByDay.get(d) ?? []).slice(0, 2).map((g, gi) => (
                         <View key={`g${gi}`} style={[styles.dot, { backgroundColor: g.kind === 'BIRTHDAY' ? '#ff7aa0' : '#ffd24a' }]} />
                       ))}
@@ -725,6 +774,7 @@ function MonthPane({
       ))}
 
       <View style={styles.selectedBlock}>
+        {selected && (pollByDay.get(selected) ?? []).length > 0 && <PollStrip polls={pollByDay.get(selected) ?? []} />}
         {selected && (greetByDay.get(selected) ?? []).length > 0 && (
           <View style={{ marginBottom: 8 }}>
             {(greetByDay.get(selected) ?? []).map((g, i) => (
@@ -840,6 +890,9 @@ const styles = StyleSheet.create({
   greetRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 6 },
   greetDate: { color: ui.muted, fontSize: 13, width: 78 },
   greetChip: { fontSize: 14, fontWeight: '700', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden', marginBottom: 4 },
+  pollChip: { backgroundColor: '#10294a', borderRadius: 8, padding: 10, gap: 2 },
+  pollChipText: { color: '#cfe1ff', fontWeight: '700', fontSize: 14 },
+  pollChipSub: { color: '#8fb4ee', fontSize: 12 },
   greetBirthday: { backgroundColor: '#4a1a2e', color: '#ffb3c6' },
   greetNameday: { backgroundColor: '#3d3513', color: '#ffe07a' },
   card: {

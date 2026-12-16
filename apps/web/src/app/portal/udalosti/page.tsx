@@ -205,6 +205,47 @@ function MatchTeams({ e }: { e: EventItem }) {
   );
 }
 
+interface CalPoll {
+  id: string;
+  question: string;
+  closesAt: string;
+  myOptionId: string | null;
+  canVote: boolean;
+  teams: Array<{ name: string }>;
+}
+const pollDay = (p: CalPoll) => {
+  const d = new Date(p.closesAt);
+  return { y: d.getFullYear(), m: d.getMonth(), d: d.getDate() };
+};
+
+/** Otvorené ankety s uzávierkou — kalendárový prehľad (odkaz na hlasovanie). */
+function PollDeadlines({ polls }: { polls: CalPoll[] }) {
+  if (polls.length === 0) return null;
+  const sorted = [...polls].sort((a, b) => a.closesAt.localeCompare(b.closesAt));
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold text-club-800">Ankety — uzávierka</h2>
+      <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(270px,1fr))]">
+        {sorted.map((p) => {
+          const { d, m } = pollDay(p);
+          return (
+            <a key={p.id} href="/portal/ankety" className="flex items-center gap-3 rounded-xl border border-club-100 bg-white px-3.5 py-2.5 hover:bg-club-50">
+              <span className="text-2xl">🗳</span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-club-900">{p.question}</b>
+                <span className="text-xs text-gray-500">
+                  do {d}. {m + 1}. · {p.teams.length ? p.teams.map((t) => t.name).join(', ') : 'Celý klub'}
+                </span>
+              </span>
+              {p.canVote && !p.myOptionId && <span className="rounded bg-[var(--lime)] px-1.5 text-xs font-bold text-[#0d1718]">Hlasovať</span>}
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export default function EventsPage() {
   const { me } = useMe();
   const [teams, setTeams] = useState<Team[]>([]);
@@ -221,6 +262,7 @@ export default function EventsPage() {
   const [occupancy, setOccupancy] = useState<Occupancy[]>([]);
   const [pitchFilter, setPitchFilter] = useState('');
   const [greetings, setGreetings] = useState<Greeting[]>([]);
+  const [polls, setPolls] = useState<CalPoll[]>([]);
   const [dayOpen, setDayOpen] = useState<string | null>(null);
   const [initialDate, setInitialDate] = useState('');
   const [opponents, setOpponents] = useState<string[]>([]);
@@ -282,6 +324,7 @@ export default function EventsPage() {
         const gTo = view === 'month' ? new Date(month.getFullYear(), month.getMonth() + 1, 0) : new Date(Date.now() + 30 * 86_400_000);
         api<Greeting[]>(`/greetings/calendar?from=${ymd(gFrom)}&to=${ymd(gTo)}${teamFilter ? `&team=${teamFilter}` : ''}`).then(setGreetings).catch(() => setGreetings([]));
       }
+      api<Array<CalPoll & { open: boolean }>>('/polls').then((l) => setPolls(l.filter((p) => p.open))).catch(() => setPolls([]));
       if (canManage(me)) {
         const from = new Date(month.getFullYear(), month.getMonth(), 1);
         const to = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59);
@@ -437,6 +480,7 @@ export default function EventsPage() {
 
       {view === 'list' ? (
         <>
+          <PollDeadlines polls={polls} />
           <GreetingsList greetings={greetings} />
           <UpcomingDayCards tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} events={grouped.upcoming} />
           {grouped.past.length > 0 && <UpcomingDayCards tournamentTitles={tournamentTitles} me={me} nominated={nominatedMatchIds} title="Odohrané" newestFirst events={grouped.past.slice(0, 60)} />}
@@ -448,6 +492,7 @@ export default function EventsPage() {
           month={month}
           events={events}
           greetings={greetings}
+          polls={polls}
           pitchOccupancy={pitchFilter ? occupancy.filter((o) => o.pitchId === pitchFilter) : null}
           onDayClick={canManage(me) ? setDayOpen : undefined}
          
@@ -708,6 +753,7 @@ function MonthView({
   month,
   events,
   greetings,
+  polls,
   pitchOccupancy,
   onDayClick,
 }: {
@@ -716,6 +762,7 @@ function MonthView({
   month: Date;
   events: EventItem[];
   greetings: Greeting[];
+  polls: CalPoll[];
   /** zvolená plocha: namiesto udalostí sa v bunkách zobrazí jej obsadenosť */
   pitchOccupancy: Occupancy[] | null;
   /** klik na deň (len pre vedenie/trénera) → vytvorenie tréningu/zápasu */
@@ -741,6 +788,12 @@ function MonthView({
   for (const g of greetings) {
     const [gy, gm, gd] = g.date.split('-').map(Number);
     if (gy === year && gm === m + 1 && gd) greetByDay.set(gd, [...(greetByDay.get(gd) ?? []), g]);
+  }
+
+  const pollByDay = new Map<number, CalPoll[]>();
+  for (const p of polls) {
+    const k = pollDay(p);
+    if (k.y === year && k.m === m) pollByDay.set(k.d, [...(pollByDay.get(k.d) ?? []), p]);
   }
 
   const occByDay = new Map<number, Occupancy[]>();
@@ -818,6 +871,18 @@ function MonthView({
                         >
                           {greetingLabel(g)}
                         </div>
+                      ))}
+                    {!pitchOccupancy &&
+                      (pollByDay.get(d) ?? []).map((p) => (
+                        <a
+                          key={p.id}
+                          href="/portal/ankety"
+                          onClick={(ev) => ev.stopPropagation()}
+                          title={`Uzávierka ankety: ${p.question}`}
+                          className="block truncate rounded bg-blue-100 px-1 py-0.5 text-[11px] font-semibold text-blue-900"
+                        >
+                          🗳 {p.question}
+                        </a>
                       ))}
                     {pitchOccupancy && (occByDay.get(d) ?? []).length === 0 && (
                       <div className="text-[11px] text-green-700">voľné</div>
