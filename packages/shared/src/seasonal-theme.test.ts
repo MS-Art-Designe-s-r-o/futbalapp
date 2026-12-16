@@ -14,6 +14,14 @@ describe('sezónna téma', () => {
   it('polnoc v Bratislave už patrí do nasledujúceho mesiaca', () => {
     expect(themeSeasonForDate(new Date('2026-11-30T23:30:00Z'))).toBe('WINTER'); // 1. 12. 00:30 miestneho času
   });
+  it('24. 12. je vianočný motív, deň pred a po ostáva zima', () => {
+    expect(themeSeasonForDate(new Date('2026-12-24T10:00:00Z'))).toBe('CHRISTMAS');
+    expect(themeSeasonForDate(new Date('2026-12-23T10:00:00Z'))).toBe('WINTER');
+    expect(themeSeasonForDate(new Date('2026-12-25T10:00:00Z'))).toBe('WINTER');
+    expect(themeSeasonForDate(new Date('2026-12-23T23:30:00Z'))).toBe('CHRISTMAS'); // 24. 12. 00:30 miestneho času
+    expect(resolveThemeSeason('AUTO', new Date('2026-12-24T10:00:00Z'))).toBe('CHRISTMAS');
+    expect(resolveThemeSeason('CHRISTMAS', new Date('2027-07-01T10:00:00Z'))).toBe('CHRISTMAS');
+  });
   it('AUTO volí tému podľa dátumu, OFF vypne, zvolená sezóna platí vždy', () => {
     expect(resolveThemeSeason('AUTO', new Date('2026-12-05T10:00:00Z'))).toBe('WINTER');
     expect(resolveThemeSeason('AUTO', new Date('2027-04-05T10:00:00Z'))).toBe('SPRING');

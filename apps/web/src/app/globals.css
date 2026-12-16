@@ -172,6 +172,27 @@ a:hover > .fk-card, .fk-app .fk-card.fk-link:hover { border-color: var(--lime); 
 }
 [data-season="winter"] a[title="Verejný web klubu"] span[aria-hidden] { margin-right: 6px; color: #cfeaff; }
 
+/* ===== Vianoce (24. 12.): červeno-zelená hlavička so svetielkami, zlatý akcent ===== */
+[data-season="christmas"] header {
+  background: linear-gradient(90deg, #5a0f16, #1b4a2a 50%, #5a0f16) !important;
+  border-bottom-color: #ffd166 !important;
+  box-shadow: 0 1px 22px #ffd16655;
+}
+[data-season="christmas"] header::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 6px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10px 3px, #ff5a5a 0 3px, transparent 4px) 0 0 / 60px 6px repeat-x,
+    radial-gradient(circle at 30px 3px, #ffd166 0 3px, transparent 4px) 0 0 / 60px 6px repeat-x,
+    radial-gradient(circle at 50px 3px, #6fe39a 0 3px, transparent 4px) 0 0 / 60px 6px repeat-x;
+  animation: fk-xmas-lights 1.6s steps(2, end) infinite;
+}
+@keyframes fk-xmas-lights { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { [data-season="christmas"] header::before { animation: none; } }
+[data-season="christmas"] .fk-app, [data-season="christmas"] { --lime: #ffd166; }
+
 /* ===== Jar: kvitnúca jar ===== */
 [data-season="spring"] header {
   background: linear-gradient(180deg, #12351f, #0c2415) !important;

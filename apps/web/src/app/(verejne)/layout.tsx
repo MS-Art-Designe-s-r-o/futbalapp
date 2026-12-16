@@ -5,7 +5,7 @@ import './public.css';
 import { SITE_NAME, SITE_URL } from '@/lib/verejne/site';
 import PublicHeader from '@/components/verejne/PublicHeader';
 import PublicFooter from '@/components/verejne/PublicFooter';
-import { SeasonFall } from '@/components/season-effects';
+import { ChristmasBanner, SeasonFall } from '@/components/season-effects';
 import { getSeason } from '@/lib/verejne/public-api';
 
 const body = Barlow({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '600', '700', '800'], display: 'swap' });
@@ -25,6 +25,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <div className="fk-pub" style={fonts} data-season={season?.toLowerCase()}>
       {season && <SeasonFall season={season} />}
+      {season === 'CHRISTMAS' && <ChristmasBanner />}
       <a className="skip-link" href="#obsah">Preskočiť na obsah</a>
       <PublicHeader />
       <main id="obsah" tabIndex={-1}>{children}</main>

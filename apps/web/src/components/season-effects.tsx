@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ThemeSeason } from '@fkknv/shared';
 
 const PETALS = ['#ffd0e2', '#ffffff', '#ffb3d1', '#fff0f5'];
+const XMAS = ['#ffffff', '#ffffff', '#ffffff', '#ffd166', '#ff7a7a', '#8bf0b0'];
 const LEAVES = ['#e8731c', '#c4421a', '#f2a01f', '#a8561a', '#d9531e'];
 
 /**
@@ -42,6 +43,7 @@ export function SeasonFall({ season }: { season: ThemeSeason }) {
         rot: Math.random() * Math.PI * 2,
         color: '#ffffff',
       };
+      if (season === 'CHRISTMAS') return { ...base, r: 1.4 + Math.random() * 3, color: pick(XMAS) };
       if (season === 'SPRING') return { ...base, r: 3 + Math.random() * 4, v: 20 + Math.random() * 30, drift: 18 + Math.random() * 24, color: pick(PETALS) };
       if (season === 'AUTUMN') return { ...base, r: 6 + Math.random() * 7, v: 25 + Math.random() * 35, drift: 20 + Math.random() * 26, color: pick(LEAVES) };
       if (summer) return { ...base, r: 1.4 + Math.random() * 2.4, v: 4 + Math.random() * 8, drift: 14 + Math.random() * 20, color: '#ffe9a8' };
@@ -78,8 +80,9 @@ export function SeasonFall({ season }: { season: ThemeSeason }) {
         }
         ctx.save();
         ctx.translate(x, y);
-        if (season === 'WINTER') {
-          ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+        if (season === 'WINTER' || season === 'CHRISTMAS') {
+          ctx.globalAlpha = f.a;
+          ctx.fillStyle = season === 'CHRISTMAS' ? f.color : '#ffffff';
           ctx.beginPath();
           ctx.arc(0, 0, f.r, 0, Math.PI * 2);
           ctx.fill();
@@ -138,4 +141,20 @@ export function SeasonFall({ season }: { season: ThemeSeason }) {
   }, [season]);
 
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-40" />;
+}
+
+/** Vianočný pás (24. 12.): krátke pozdravenie pod hlavičkou; dá sa zavrieť do konca návštevy. */
+export function ChristmasBanner() {
+  const [open, setOpen] = useState(true);
+  if (!open) return null;
+  return (
+    <div className="relative z-30 flex items-center justify-center gap-3 bg-gradient-to-r from-[#5a0f16] via-[#1b4a2a] to-[#5a0f16] px-4 py-2 text-center text-sm font-semibold text-[#ffe9b0]">
+      <span aria-hidden>🎄</span>
+      <span>Veselé Vianoce praje FK Košická Nová Ves — hráčom, rodičom aj trénerom!</span>
+      <span aria-hidden>⭐</span>
+      <button type="button" onClick={() => setOpen(false)} aria-label="Zavrieť pozdrav" className="absolute right-3 top-1/2 -translate-y-1/2 px-2 text-[#ffe9b0]/80 hover:text-white">
+        ✕
+      </button>
+    </div>
+  );
 }

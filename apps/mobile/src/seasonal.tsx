@@ -54,17 +54,19 @@ interface FlakeSpec {
 }
 
 const PETALS = ['#ffd0e2', '#ffffff', '#ffb3d1', '#fff0f5'];
+const XMAS = ['#ffffff', '#ffffff', '#ffffff', '#ffd166', '#ff7a7a', '#8bf0b0'];
 const LEAVES = ['#e8731c', '#c4421a', '#f2a01f', '#a8561a', '#d9531e'];
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]!;
 
 /** Farby ľadového/jarného/letného/jesenného orámovania hlavičky aplikácie. */
 export const SEASON_HEADER_BORDER: Record<ThemeSeason, string> = {
   WINTER: '#8fbfe8',
+  CHRISTMAS: '#ffd166',
   SPRING: '#5fbf7a',
   SUMMER: '#ff9f7a',
   AUTUMN: '#c9702e',
 };
-export const SEASON_ICON: Record<ThemeSeason, string> = { WINTER: '❄', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' };
+export const SEASON_ICON: Record<ThemeSeason, string> = { WINTER: '❄', CHRISTMAS: '🎄', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' };
 
 function makeSpec(season: ThemeSeason, width: number): FlakeSpec {
   const base = {
@@ -85,7 +87,7 @@ function makeSpec(season: ThemeSeason, width: number): FlakeSpec {
     return { ...base, size: s, width: s, height: s, radius: s / 2, color: '#ffe9a8', duration: 14000 + Math.random() * 10000, sway: 14 + Math.random() * 18, opacity: 0.4 + Math.random() * 0.5 };
   }
   const s = 2 + Math.random() * 3.2;
-  return { ...base, size: s, width: s, height: s, radius: s / 2, color: '#ffffff', duration: 9000 + Math.random() * 9000, sway: 10 + Math.random() * 16, opacity: 0.35 + Math.random() * 0.5 };
+  return { ...base, size: s, width: s, height: s, radius: s / 2, color: season === 'CHRISTMAS' ? pick(XMAS) : '#ffffff', duration: 9000 + Math.random() * 9000, sway: 10 + Math.random() * 16, opacity: 0.35 + Math.random() * 0.5 };
 }
 
 function Flake({ spec, height, rising }: { spec: FlakeSpec; height: number; rising: boolean }) {
@@ -128,7 +130,7 @@ export function SeasonOverlay({ season }: { season: ThemeSeason }) {
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => undefined);
   }, []);
-  const count = season === 'WINTER' ? 26 : season === 'SPRING' ? 18 : season === 'SUMMER' ? 16 : 14;
+  const count = season === 'WINTER' || season === 'CHRISTMAS' ? 26 : season === 'SPRING' ? 18 : season === 'SUMMER' ? 16 : 14;
   const flakes = useMemo<FlakeSpec[]>(() => Array.from({ length: count }, () => makeSpec(season, width)), [width, season, count]);
   if (reduce) return null;
   return (

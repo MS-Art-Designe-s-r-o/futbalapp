@@ -133,6 +133,10 @@ a.cal-ev:hover{filter:brightness(1.25)}
 &[data-season="winter"] header{border-bottom-color:#8fbfe8;box-shadow:0 1px 18px #a9dcff44}
 &[data-season="winter"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff,#a9dcff,#fff,transparent);opacity:.85}
 &[data-season="winter"] .page-top{background:radial-gradient(ellipse at 70% 0,#1b3a5c 0,transparent 60%),var(--bg)}
+&[data-season="christmas"] header{background:linear-gradient(90deg,#5a0f16,#1b4a2a 50%,#5a0f16);border-bottom-color:#ffd166;box-shadow:0 1px 22px #ffd16655}
+&[data-season="christmas"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;pointer-events:none;background:radial-gradient(circle at 10px 3px,#ff5a5a 0 3px,transparent 4px) 0 0/60px 6px repeat-x,radial-gradient(circle at 30px 3px,#ffd166 0 3px,transparent 4px) 0 0/60px 6px repeat-x,radial-gradient(circle at 50px 3px,#6fe39a 0 3px,transparent 4px) 0 0/60px 6px repeat-x}
+&[data-season="christmas"] .page-top{background:radial-gradient(ellipse at 70% 0,#5a1a22 0,transparent 60%),var(--bg)}
+&[data-season="christmas"]{--lime:#ffd166}
 &[data-season="spring"] header{background:linear-gradient(180deg,#12351f,#0c2415);border-bottom-color:#5fbf7a}
 &[data-season="spring"] header::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff,#ffb3d1,#a8e68a,transparent);opacity:.9}
 &[data-season="spring"]{--lime:#a8e68a}

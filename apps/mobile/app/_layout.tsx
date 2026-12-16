@@ -40,7 +40,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           // sezónne orámovanie hlavičky
-          headerStyle: { backgroundColor: ui.bar, ...(season ? { borderBottomColor: SEASON_HEADER_BORDER[season], borderBottomWidth: 1 } : {}) },
+          headerStyle: { backgroundColor: season === 'CHRISTMAS' ? '#3a0d12' : ui.bar, ...(season ? { borderBottomColor: SEASON_HEADER_BORDER[season], borderBottomWidth: 1 } : {}) },
           headerTintColor: ui.ink,
           headerTitleStyle: { fontWeight: '800' },
           contentStyle: { backgroundColor: ui.bg },

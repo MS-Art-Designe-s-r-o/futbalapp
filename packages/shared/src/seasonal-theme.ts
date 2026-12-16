@@ -2,13 +2,14 @@
  * Sezónna téma portálu a aplikácie (zima, jar, leto, jeseň). Režim nastavuje vedenie v Nastaveniach:
  * AUTO = podľa dátumu, konkrétna sezóna = vždy zapnutá, OFF = bez témy.
  */
-export const THEME_MODES = ['AUTO', 'WINTER', 'SPRING', 'SUMMER', 'AUTUMN', 'OFF'] as const;
+export const THEME_MODES = ['AUTO', 'WINTER', 'CHRISTMAS', 'SPRING', 'SUMMER', 'AUTUMN', 'OFF'] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
-export type ThemeSeason = 'WINTER' | 'SPRING' | 'SUMMER' | 'AUTUMN';
+export type ThemeSeason = 'WINTER' | 'CHRISTMAS' | 'SPRING' | 'SUMMER' | 'AUTUMN';
 
 export const THEME_LABELS_SK: Record<ThemeMode, string> = {
   AUTO: 'Automaticky podľa dátumu',
   WINTER: 'Zima',
+  CHRISTMAS: 'Vianoce',
   SPRING: 'Jar',
   SUMMER: 'Leto',
   AUTUMN: 'Jeseň',
@@ -16,11 +17,18 @@ export const THEME_LABELS_SK: Record<ThemeMode, string> = {
 };
 
 /** Témy, ktoré sú už hotové (ostatné pribudnú postupne; v automatike sa pre ne téma zatiaľ nezapne). */
-export const IMPLEMENTED_THEMES: readonly ThemeSeason[] = ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'];
+export const IMPLEMENTED_THEMES: readonly ThemeSeason[] = ['WINTER', 'CHRISTMAS', 'SPRING', 'SUMMER', 'AUTUMN'];
 
-/** Sezóna podľa mesiaca v Bratislave: zima dec–feb, jar mar–máj, leto jún–aug, jeseň sep–nov. */
+/** Vianočný motív sa v automatike zapína len na Štedrý deň (24. 12.) podľa času v Bratislave. */
+export const CHRISTMAS_MONTH = 12;
+export const CHRISTMAS_DAY = 24;
+
+/** Sezóna podľa mesiaca v Bratislave: zima dec–feb (24. 12. Vianoce), jar mar–máj, leto jún–aug, jeseň sep–nov. */
 export function themeSeasonForDate(date: Date = new Date()): ThemeSeason {
-  const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Bratislava', month: 'numeric' }).format(date));
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Bratislava', month: 'numeric', day: 'numeric' }).formatToParts(date);
+  const month = Number(parts.find((p) => p.type === 'month')?.value);
+  const day = Number(parts.find((p) => p.type === 'day')?.value);
+  if (month === CHRISTMAS_MONTH && day === CHRISTMAS_DAY) return 'CHRISTMAS';
   if (month === 12 || month <= 2) return 'WINTER';
   if (month <= 5) return 'SPRING';
   if (month <= 8) return 'SUMMER';
