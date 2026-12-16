@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Dimensions, Easing, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Dimensions, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname } from 'expo-router';
 import type { ThemeSeason } from '@fkknv/shared';
 import { api } from './api';
@@ -141,3 +142,50 @@ export function SeasonOverlay({ season }: { season: ThemeSeason }) {
     </View>
   );
 }
+
+const GREETING_KEY = 'fkknv:christmas-greeting';
+
+/** Vianočný pozdrav (24. 12.): okno sa ukáže raz za deň pri otvorení aplikácie, zavrie sa tlačidlom. */
+export function ChristmasGreeting() {
+  const [open, setOpen] = useState(false);
+  const today = new Date().toISOString().slice(0, 10);
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(GREETING_KEY)
+      .then((v) => alive && setOpen(v !== today))
+      .catch(() => alive && setOpen(true));
+    return () => {
+      alive = false;
+    };
+  }, [today]);
+  const close = () => {
+    setOpen(false);
+    AsyncStorage.setItem(GREETING_KEY, today).catch(() => undefined);
+  };
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <View style={xmas.backdrop}>
+        <View style={xmas.card}>
+          <Text style={xmas.emoji}>🎄</Text>
+          <Text style={xmas.title}>Veselé Vianoce!</Text>
+          <Text style={xmas.text}>
+            FK Košická Nová Ves praje všetkým hráčom, rodičom a trénerom pokojné Vianoce a šťastný nový rok. Ďakujeme za podporu v roku 2026.
+          </Text>
+          <Pressable style={xmas.btn} onPress={close}>
+            <Text style={xmas.btnText}>Ďakujeme, aj vám ⭐</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const xmas = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: '#000b', justifyContent: 'center', padding: 24 },
+  card: { backgroundColor: '#3a0d12', borderColor: '#ffd166', borderWidth: 2, borderRadius: 16, padding: 22, alignItems: 'center', gap: 10 },
+  emoji: { fontSize: 54 },
+  title: { color: '#ffd166', fontSize: 26, fontWeight: '800' },
+  text: { color: '#ffe9b0', fontSize: 16, textAlign: 'center', lineHeight: 23 },
+  btn: { backgroundColor: '#ffd166', borderRadius: 10, paddingVertical: 12, paddingHorizontal: 22, marginTop: 8 },
+  btnText: { color: '#0d1718', fontWeight: '800', fontSize: 15 },
+});

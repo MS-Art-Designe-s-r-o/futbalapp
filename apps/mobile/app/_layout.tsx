@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { ui } from '@/theme';
 import { applyUpdatesOnLaunch } from '@/updates';
-import { SEASON_HEADER_BORDER, SEASON_ICON, SeasonOverlay, useSeason } from '@/seasonal';
+import { SEASON_HEADER_BORDER, SEASON_ICON, ChristmasGreeting, SeasonOverlay, useSeason } from '@/seasonal';
 
 export default function RootLayout() {
   const router = useRouter();
@@ -66,6 +66,7 @@ export default function RootLayout() {
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       </Stack>
       {season && <SeasonOverlay season={season} />}
+      {season === 'CHRISTMAS' && <ChristmasGreeting />}
     </View>
   );
 }
