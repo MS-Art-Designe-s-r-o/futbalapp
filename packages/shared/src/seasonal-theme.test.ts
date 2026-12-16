@@ -25,9 +25,14 @@ describe('sezónna téma', () => {
   it('31. 12. je silvestrovský motív', () => {
     expect(themeSeasonForDate(new Date('2026-12-31T10:00:00Z'))).toBe('NEWYEAR');
     expect(themeSeasonForDate(new Date('2026-12-30T10:00:00Z'))).toBe('WINTER');
-    expect(themeSeasonForDate(new Date('2027-01-01T10:00:00Z'))).toBe('WINTER');
-    expect(resolveThemeSeason('AUTO', new Date('2026-12-31T22:00:00Z'))).toBe('WINTER'); // 1. 1. 23:00 miestneho času
+    expect(themeSeasonForDate(new Date('2027-01-02T10:00:00Z'))).toBe('WINTER');
+    expect(resolveThemeSeason('AUTO', new Date('2026-12-31T22:00:00Z'))).toBe('NEWYEARDAY'); // 1. 1. 23:00 miestneho času
     expect(resolveThemeSeason('NEWYEAR', new Date('2027-07-01T10:00:00Z'))).toBe('NEWYEAR');
+  });
+  it('1. 1. je novoročný motív', () => {
+    expect(themeSeasonForDate(new Date('2027-01-01T10:00:00Z'))).toBe('NEWYEARDAY');
+    expect(themeSeasonForDate(new Date('2026-12-31T23:30:00Z'))).toBe('NEWYEARDAY'); // 1. 1. 00:30 miestneho času
+    expect(resolveThemeSeason('NEWYEARDAY', new Date('2027-07-01T10:00:00Z'))).toBe('NEWYEARDAY');
   });
   it('AUTO volí tému podľa dátumu, OFF vypne, zvolená sezóna platí vždy', () => {
     expect(resolveThemeSeason('AUTO', new Date('2026-12-05T10:00:00Z'))).toBe('WINTER');

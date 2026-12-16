@@ -14,6 +14,95 @@ const LEAVES = ['#e8731c', '#c4421a', '#f2a01f', '#a8561a', '#d9531e'];
  * a pri zmene veľkosti okna sa prispôsobí.
  */
 export function SeasonFall({ season }: { season: ThemeSeason }) {
+  return season === 'NEWYEARDAY' ? <Fireworks /> : <SeasonFallInner season={season} />;
+}
+
+const FW_COLORS = ['#ffe08a', '#ffffff', '#7fe3ff', '#ff8fc7', '#9dffb8'];
+
+/** Ohňostroj na canvase (1. 1.): rakety vystrelia zo spodu a vybuchnú farebnými iskrami; nezasahuje do klikania. */
+function Fireworks() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    type Rocket = { x: number; y: number; ty: number; v: number; color: string };
+    type Spark = { x: number; y: number; vx: number; vy: number; life: number; color: string };
+    let w = 0;
+    let h = 0;
+    let raf = 0;
+    let last = 0;
+    let next = 0;
+    const rockets: Rocket[] = [];
+    let sparks: Spark[] = [];
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const frame = (t: number) => {
+      const dt = Math.min(0.05, (t - (last || t)) / 1000);
+      last = t;
+      ctx.clearRect(0, 0, w, h);
+      if (t > next) {
+        next = t + 900 + Math.random() * 1600;
+        rockets.push({ x: w * (0.1 + Math.random() * 0.8), y: h + 5, ty: h * (0.12 + Math.random() * 0.4), v: 380 + Math.random() * 160, color: FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)]! });
+      }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]!;
+        r.y -= r.v * dt;
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(r.x - 1, r.y, 2, 8);
+        if (r.y <= r.ty) {
+          for (let k = 0; k < 46; k++) {
+            const a = (k / 46) * Math.PI * 2;
+            const sp = 60 + Math.random() * 110;
+            sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: r.color });
+          }
+          rockets.splice(i, 1);
+        }
+      }
+      sparks = sparks.filter((s) => s.life > 0);
+      for (const s of sparks) {
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 70 * dt;
+        s.life -= dt * 0.7;
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const onVisibility = () => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (!document.hidden) raf = requestAnimationFrame(frame);
+    };
+    resize();
+    raf = requestAnimationFrame(frame);
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-40" />;
+}
+
+function SeasonFallInner({ season }: { season: ThemeSeason }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -153,6 +242,11 @@ export function SeasonFall({ season }: { season: ThemeSeason }) {
 /** Vianočný pás (24. 12.): krátke pozdravenie pod hlavičkou; dá sa zavrieť do konca návštevy. */
 export function ChristmasBanner() {
   return <HolidayBanner icons={['🎄', '⭐']} text="Veselé Vianoce praje FK Košická Nová Ves — hráčom, rodičom aj trénerom!" bg="from-[#5a0f16] via-[#1b4a2a] to-[#5a0f16]" />;
+}
+
+/** Novoročný pás (1. 1.). */
+export function NewYearDayBanner() {
+  return <HolidayBanner icons={['🎇', '✨']} text="Nový rok 2027 začína! Prajeme vám zdravie, radosť z futbalu a veľa gólov. FK Košická Nová Ves" bg="from-[#06233a] via-[#0e5a74] to-[#06233a]" />;
 }
 
 /** Silvestrovský pás (31. 12.). */

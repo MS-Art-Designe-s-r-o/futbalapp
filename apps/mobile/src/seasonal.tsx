@@ -65,11 +65,12 @@ export const SEASON_HEADER_BORDER: Record<ThemeSeason, string> = {
   WINTER: '#8fbfe8',
   CHRISTMAS: '#ffd166',
   NEWYEAR: '#f5d76e',
+  NEWYEARDAY: '#ffe08a',
   SPRING: '#5fbf7a',
   SUMMER: '#ff9f7a',
   AUTUMN: '#c9702e',
 };
-export const SEASON_ICON: Record<ThemeSeason, string> = { WINTER: '❄', CHRISTMAS: '🎄', NEWYEAR: '🎆', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' };
+export const SEASON_ICON: Record<ThemeSeason, string> = { WINTER: '❄', CHRISTMAS: '🎄', NEWYEAR: '🎆', NEWYEARDAY: '🎇', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' };
 
 function makeSpec(season: ThemeSeason, width: number): FlakeSpec {
   const base = {
@@ -77,6 +78,10 @@ function makeSpec(season: ThemeSeason, width: number): FlakeSpec {
     delay: Math.random() * 8000,
     rotate: `${Math.floor(Math.random() * 360)}deg`,
   };
+  if (season === 'NEWYEARDAY') {
+    const s = 2.5 + Math.random() * 3.5;
+    return { ...base, size: s, width: s, height: s, radius: s / 2, color: pick(['#ffe08a', '#ffffff', '#7fe3ff', '#ff8fc7', '#9dffb8']), duration: 5000 + Math.random() * 5000, sway: 10 + Math.random() * 16, opacity: 0.5 + Math.random() * 0.5 };
+  }
   if (season === 'NEWYEAR') {
     const s = 5 + Math.random() * 4;
     return { ...base, size: s, width: s, height: s * 0.5, radius: 1, color: pick(CONFETTI), duration: 6000 + Math.random() * 5000, sway: 14 + Math.random() * 18, opacity: 0.75 + Math.random() * 0.25 };
@@ -137,13 +142,13 @@ export function SeasonOverlay({ season }: { season: ThemeSeason }) {
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => undefined);
   }, []);
-  const count = season === 'WINTER' || season === 'CHRISTMAS' ? 26 : season === 'NEWYEAR' ? 30 : season === 'SPRING' ? 18 : season === 'SUMMER' ? 16 : 14;
+  const count = season === 'WINTER' || season === 'CHRISTMAS' ? 26 : season === 'NEWYEAR' || season === 'NEWYEARDAY' ? 30 : season === 'SPRING' ? 18 : season === 'SUMMER' ? 16 : 14;
   const flakes = useMemo<FlakeSpec[]>(() => Array.from({ length: count }, () => makeSpec(season, width)), [width, season, count]);
   if (reduce) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {flakes.map((f, i) => (
-        <Flake key={`${season}${i}`} spec={f} height={height} rising={season === 'SUMMER'} />
+        <Flake key={`${season}${i}`} spec={f} height={height} rising={season === 'SUMMER' || season === 'NEWYEARDAY'} />
       ))}
     </View>
   );
@@ -152,8 +157,9 @@ export function SeasonOverlay({ season }: { season: ThemeSeason }) {
 const GREETING_KEY = 'fkknv:holiday-greeting';
 
 /** Vianočný pozdrav (24. 12.): okno sa ukáže raz za deň pri otvorení aplikácie, zavrie sa tlačidlom. */
-export function ChristmasGreeting({ season = 'CHRISTMAS' }: { season?: 'CHRISTMAS' | 'NEWYEAR' }) {
-  const ny = season === 'NEWYEAR';
+export function ChristmasGreeting({ season = 'CHRISTMAS' }: { season?: 'CHRISTMAS' | 'NEWYEAR' | 'NEWYEARDAY' }) {
+  const ny = season !== 'CHRISTMAS';
+  const day1 = season === 'NEWYEARDAY';
   const [open, setOpen] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
   useEffect(() => {
@@ -173,10 +179,12 @@ export function ChristmasGreeting({ season = 'CHRISTMAS' }: { season?: 'CHRISTMA
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
       <View style={xmas.backdrop}>
         <View style={[xmas.card, ny && xmas.cardNy]}>
-          <Text style={xmas.emoji}>{ny ? '🎆' : '🎄'}</Text>
-          <Text style={xmas.title}>{ny ? 'Šťastný nový rok!' : 'Veselé Vianoce!'}</Text>
+          <Text style={xmas.emoji}>{day1 ? '🎇' : ny ? '🎆' : '🎄'}</Text>
+          <Text style={xmas.title}>{day1 ? 'Nový rok 2027!' : ny ? 'Šťastný nový rok!' : 'Veselé Vianoce!'}</Text>
           <Text style={xmas.text}>
-            {ny
+            {day1
+              ? 'Nový rok 2027 začína! FK Košická Nová Ves praje všetkým hráčom, rodičom a trénerom zdravie, radosť z futbalu a veľa gólov.'
+              : ny
               ? 'FK Košická Nová Ves praje všetkým hráčom, rodičom a trénerom šťastný nový rok 2027, veľa zdravia a športových radostí. Ďakujeme za skvelý rok 2026.'
               : 'FK Košická Nová Ves praje všetkým hráčom, rodičom a trénerom pokojné Vianoce a šťastný nový rok. Ďakujeme za podporu v roku 2026.'}
           </Text>

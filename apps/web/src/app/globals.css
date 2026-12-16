@@ -212,6 +212,22 @@ a:hover > .fk-card, .fk-app .fk-card.fk-link:hover { border-color: var(--lime); 
 @media (prefers-reduced-motion: reduce) { [data-season="newyear"] header::before { animation: none; } }
 [data-season="newyear"] .fk-app, [data-season="newyear"] { --lime: #f5d76e; }
 
+/* ===== Nový rok (1. 1.): rozbrieždenie, ľadová modrá so zlatom a ohňostroj ===== */
+[data-season="newyearday"] header {
+  background: linear-gradient(90deg, #06233a, #0e5a74 50%, #06233a) !important;
+  border-bottom-color: #ffe08a !important;
+  box-shadow: 0 1px 22px #ffe08a55;
+}
+[data-season="newyearday"] header::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 4px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fff, #ffe08a, #fff, transparent);
+  opacity: .9;
+}
+[data-season="newyearday"] .fk-app, [data-season="newyearday"] { --lime: #ffe08a; }
+
 /* ===== Jar: kvitnúca jar ===== */
 [data-season="spring"] header {
   background: linear-gradient(180deg, #12351f, #0c2415) !important;
