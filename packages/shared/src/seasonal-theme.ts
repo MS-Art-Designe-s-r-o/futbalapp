@@ -2,7 +2,7 @@
  * Sezónna téma portálu a aplikácie (zima, jar, leto, jeseň). Režim nastavuje vedenie v Nastaveniach:
  * AUTO = podľa dátumu, konkrétna sezóna = vždy zapnutá, OFF = bez témy.
  */
-export const HOLIDAY_KEYS = ['THREEKINGS', 'VALENTINE', 'EASTER', 'STATE', 'MOTHERS', 'CHILDREN', 'ALLSAINTS', 'MIKULAS'] as const;
+export const HOLIDAY_KEYS = ['THREEKINGS', 'VALENTINE', 'EASTER', 'STATE', 'MOTHERS', 'CHILDREN', 'ALLSAINTS', 'MIKULAS', 'HALLOWEEN'] as const;
 export type HolidayKey = (typeof HOLIDAY_KEYS)[number];
 export const THEME_MODES = ['AUTO', 'WINTER', 'CHRISTMAS', 'NEWYEAR', 'NEWYEARDAY', ...HOLIDAY_KEYS, 'SPRING', 'SUMMER', 'AUTUMN', 'OFF'] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
@@ -114,6 +114,18 @@ export const HOLIDAYS: Record<HolidayKey, HolidayTheme> = {
     text: 'Dnes si s úctou spomíname na tých, ktorí tu už nie sú.',
     button: 'Zavrieť',
   },
+  HALLOWEEN: {
+    label: 'Halloween (31. október)',
+    icon: '🎃',
+    from: '#1b0f2b',
+    to: '#7a2e00',
+    accent: '#ff8a1f',
+    border: '#ff8a1f',
+    effect: { glyphs: ['🎃', '🦇', '👻', '🕷️'], dir: 'down', size: [16, 26], count: 12 },
+    title: 'Happy Halloween!',
+    text: 'FK Košická Nová Ves praje všetkým malým aj veľkým strašidlám veselý Halloween. Pozor na strašidelné góly!',
+    button: 'Bu! 🎃',
+  },
   MIKULAS: {
     label: 'Mikuláš (6. december)',
     icon: '🎅',
@@ -190,6 +202,7 @@ export function holidayForDate(date: Date = new Date()): HolidayKey | null {
   if (md === '6-1') return 'CHILDREN';
   if (md === '11-1') return 'ALLSAINTS';
   if (md === '12-6') return 'MIKULAS';
+  if (md === '10-31') return 'HALLOWEEN';
   if (md in STATE_DAYS) return 'STATE';
   if (month === 5 && weekday === 0 && day >= 8 && day <= 14) return 'MOTHERS'; // 2. nedeľa v máji
   // Veľká noc: Veľký piatok až Veľkonočný pondelok

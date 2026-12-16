@@ -75,6 +75,8 @@ describe('sezónna téma', () => {
     expect(d('2027-06-01')).toBe('CHILDREN');
     expect(d('2026-11-01')).toBe('ALLSAINTS');
     expect(d('2026-12-06')).toBe('MIKULAS');
+    expect(d('2026-10-31')).toBe('HALLOWEEN');
+    expect(d('2026-10-30')).toBeNull();
     expect(themeSeasonForDate(new Date('2027-01-06T10:00:00Z'))).toBe('THREEKINGS');
     expect(themeSeasonForDate(new Date('2027-01-07T10:00:00Z'))).toBe('WINTER');
   });
