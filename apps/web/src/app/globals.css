@@ -228,6 +228,23 @@ a:hover > .fk-card, .fk-app .fk-card.fk-link:hover { border-color: var(--lime); 
 }
 [data-season="newyearday"] .fk-app, [data-season="newyearday"] { --lime: #ffe08a; }
 
+/* ===== Ostatné sviatky (Traja králi, Valentín, Veľká noc, štátne sviatky, Deň matiek, Deň detí, Všetkých svätých, Mikuláš):
+   farby sa nastavujú cez --hd-* na obale (z tabuľky HOLIDAYS v @fkknv/shared) ===== */
+[data-holiday] header {
+  background: linear-gradient(90deg, var(--hd-from), var(--hd-to) 50%, var(--hd-from)) !important;
+  border-bottom-color: var(--hd-border) !important;
+  box-shadow: 0 1px 22px color-mix(in srgb, var(--hd-border) 35%, transparent);
+}
+[data-holiday] header::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 4px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--hd-accent), var(--hd-border), var(--hd-accent), transparent);
+  opacity: .9;
+}
+[data-holiday] .fk-app, [data-holiday] { --lime: var(--hd-accent); }
+
 /* ===== Jar: kvitnúca jar ===== */
 [data-season="spring"] header {
   background: linear-gradient(180deg, #12351f, #0c2415) !important;

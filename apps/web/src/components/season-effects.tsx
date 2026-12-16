@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ThemeSeason } from '@fkknv/shared';
+import { HOLIDAYS, holidayGreeting, isHolidayKey, type HolidayEffect, type HolidayKey, type ThemeSeason } from '@fkknv/shared';
 
 const PETALS = ['#ffd0e2', '#ffffff', '#ffb3d1', '#fff0f5'];
 const XMAS = ['#ffffff', '#ffffff', '#ffffff', '#ffd166', '#ff7a7a', '#8bf0b0'];
@@ -14,7 +14,111 @@ const LEAVES = ['#e8731c', '#c4421a', '#f2a01f', '#a8561a', '#d9531e'];
  * a pri zmene veľkosti okna sa prispôsobí.
  */
 export function SeasonFall({ season }: { season: ThemeSeason }) {
-  return season === 'NEWYEARDAY' ? <Fireworks /> : <SeasonFallInner season={season} />;
+  if (season === 'NEWYEARDAY') return <Fireworks />;
+  if (isHolidayKey(season)) {
+    const effect = HOLIDAYS[season].effect;
+    return effect ? <GlyphFall effect={effect} /> : null;
+  }
+  return <SeasonFallInner season={season} />;
+}
+
+/** Padajúce / stúpajúce emoji (srdcia, vajíčka, balóny, kvety, hviezdy…) cez celú stránku na canvase. */
+function GlyphFall({ effect }: { effect: HolidayEffect }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    type P = { x: number; y: number; size: number; v: number; drift: number; phase: number; glyph: string; a: number };
+    let w = 0;
+    let h = 0;
+    let raf = 0;
+    let last = 0;
+    let items: P[] = [];
+    const up = effect.dir === 'up';
+    const make = (initial: boolean): P => ({
+      x: Math.random() * w,
+      y: initial ? Math.random() * h : up ? h + 30 : -30,
+      size: effect.size[0] + Math.random() * (effect.size[1] - effect.size[0]),
+      v: 22 + Math.random() * 30,
+      drift: 8 + Math.random() * 16,
+      phase: Math.random() * Math.PI * 2,
+      glyph: effect.glyphs[Math.floor(Math.random() * effect.glyphs.length)]!,
+      a: 0.55 + Math.random() * 0.4,
+    });
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      items = Array.from({ length: Math.round(effect.count * Math.min(1.6, Math.max(0.6, w / 900))) }, () => make(true));
+    };
+    const frame = (t: number) => {
+      const dt = Math.min(0.05, (t - (last || t)) / 1000);
+      last = t;
+      ctx.clearRect(0, 0, w, h);
+      for (const p of items) {
+        p.phase += dt * 0.9;
+        p.y += (up ? -p.v : p.v) * dt;
+        if (up ? p.y < -40 : p.y > h + 40) Object.assign(p, make(false));
+        ctx.globalAlpha = p.a;
+        ctx.font = `${p.size}px sans-serif`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.glyph, p.x + Math.sin(p.phase) * p.drift, p.y);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const onVisibility = () => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (!document.hidden) raf = requestAnimationFrame(frame);
+    };
+    resize();
+    raf = requestAnimationFrame(frame);
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [effect]);
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-40" />;
+}
+
+/** Farby hlavičky sviatku ako CSS premenné (použije ich globals.css / public.css cez [data-holiday]). */
+export function holidayStyle(season: ThemeSeason | null): React.CSSProperties | undefined {
+  if (!season || !isHolidayKey(season)) return undefined;
+  const h = HOLIDAYS[season];
+  return { '--hd-from': h.from, '--hd-to': h.to, '--hd-accent': h.accent, '--hd-border': h.border } as React.CSSProperties;
+}
+
+/** Pozdravný pás pre ostatné sviatky (Traja králi, Veľká noc, Deň matiek…); dá sa zavrieť. */
+export function HolidayStrip({ holiday }: { holiday: HolidayKey }) {
+  const [open, setOpen] = useState(true);
+  if (!open) return null;
+  const h = HOLIDAYS[holiday];
+  const g = holidayGreeting(holiday);
+  return (
+    <div
+      className="relative z-30 flex items-center justify-center gap-3 px-4 py-2 text-center text-sm font-semibold text-white"
+      style={{ background: `linear-gradient(90deg, ${h.from}, ${h.to} 50%, ${h.from})`, borderBottom: `2px solid ${h.border}` }}
+    >
+      <span aria-hidden>{h.icon}</span>
+      <span>
+        <b>{g.title}.</b> {g.text}
+      </span>
+      <button type="button" onClick={() => setOpen(false)} aria-label="Zavrieť pozdrav" className="absolute right-3 top-1/2 -translate-y-1/2 px-2 text-white/80 hover:text-white">
+        ✕
+      </button>
+    </div>
+  );
 }
 
 const FW_COLORS = ['#ffe08a', '#ffffff', '#7fe3ff', '#ff8fc7', '#9dffb8'];

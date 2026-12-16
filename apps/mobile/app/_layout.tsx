@@ -5,7 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { ui } from '@/theme';
 import { applyUpdatesOnLaunch } from '@/updates';
-import { SEASON_HEADER_BORDER, SEASON_ICON, ChristmasGreeting, SeasonOverlay, useSeason } from '@/seasonal';
+import { isHolidayKey } from '@fkknv/shared';
+import { SEASON_HEADER_BORDER, SEASON_ICON, ChristmasGreeting, HolidayGreeting, SeasonOverlay, holidayHeaderBg, useSeason } from '@/seasonal';
 
 export default function RootLayout() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           // sezónne orámovanie hlavičky
-          headerStyle: { backgroundColor: season === 'CHRISTMAS' ? '#3a0d12' : season === 'NEWYEAR' ? '#1a1038' : season === 'NEWYEARDAY' ? '#06233a' : ui.bar, ...(season ? { borderBottomColor: SEASON_HEADER_BORDER[season], borderBottomWidth: 1 } : {}) },
+          headerStyle: { backgroundColor: season === 'CHRISTMAS' ? '#3a0d12' : season === 'NEWYEAR' ? '#1a1038' : season === 'NEWYEARDAY' ? '#06233a' : (holidayHeaderBg(season) ?? ui.bar), ...(season ? { borderBottomColor: SEASON_HEADER_BORDER[season], borderBottomWidth: 1 } : {}) },
           headerTintColor: ui.ink,
           headerTitleStyle: { fontWeight: '800' },
           contentStyle: { backgroundColor: ui.bg },
@@ -66,6 +67,7 @@ export default function RootLayout() {
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       </Stack>
       {season && <SeasonOverlay season={season} />}
+      {season && isHolidayKey(season) && <HolidayGreeting holiday={season} />}
       {(season === 'CHRISTMAS' || season === 'NEWYEAR' || season === 'NEWYEARDAY') && <ChristmasGreeting season={season} />}
     </View>
   );

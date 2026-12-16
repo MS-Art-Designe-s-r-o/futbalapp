@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, getToken, setToken } from '@/lib/api';
-import { ChristmasBanner, NewYearBanner, NewYearDayBanner, SeasonFall } from '@/components/season-effects';
+import { ChristmasBanner, NewYearBanner, HolidayStrip, NewYearDayBanner, SeasonFall, holidayStyle } from '@/components/season-effects';
+import { isHolidayKey } from '@fkknv/shared';
 import { useSeason } from '@/lib/use-season';
 import { canManage, isGkCoachOnly, isStaff, useMe } from '@/lib/auth';
 
@@ -125,11 +126,12 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     active ? 'border-b-[3px] border-club-500 py-1 font-bold text-white' : 'py-1 text-club-200 hover:text-[var(--lime)]';
 
   return (
-    <div className="relative isolate min-h-screen bg-[var(--bg)]" data-season={season?.toLowerCase()}>
+    <div className="relative isolate min-h-screen bg-[var(--bg)]" data-season={season?.toLowerCase()} data-holiday={season && isHolidayKey(season) ? '1' : undefined} style={holidayStyle(season)}>
       {season && <SeasonFall season={season} />}
       {season === 'CHRISTMAS' && <ChristmasBanner />}
       {season === 'NEWYEAR' && <NewYearBanner />}
       {season === 'NEWYEARDAY' && <NewYearDayBanner />}
+      {season && isHolidayKey(season) && <HolidayStrip holiday={season} />}
       {/* pozadie ako na webe fkknv.sk (štadión) — stlmené, aby zostal obsah čitateľný */}
       <div
         aria-hidden
