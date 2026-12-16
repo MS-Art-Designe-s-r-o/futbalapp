@@ -22,6 +22,13 @@ describe('sezónna téma', () => {
     expect(resolveThemeSeason('AUTO', new Date('2026-12-24T10:00:00Z'))).toBe('CHRISTMAS');
     expect(resolveThemeSeason('CHRISTMAS', new Date('2027-07-01T10:00:00Z'))).toBe('CHRISTMAS');
   });
+  it('31. 12. je silvestrovský motív', () => {
+    expect(themeSeasonForDate(new Date('2026-12-31T10:00:00Z'))).toBe('NEWYEAR');
+    expect(themeSeasonForDate(new Date('2026-12-30T10:00:00Z'))).toBe('WINTER');
+    expect(themeSeasonForDate(new Date('2027-01-01T10:00:00Z'))).toBe('WINTER');
+    expect(resolveThemeSeason('AUTO', new Date('2026-12-31T22:00:00Z'))).toBe('WINTER'); // 1. 1. 23:00 miestneho času
+    expect(resolveThemeSeason('NEWYEAR', new Date('2027-07-01T10:00:00Z'))).toBe('NEWYEAR');
+  });
   it('AUTO volí tému podľa dátumu, OFF vypne, zvolená sezóna platí vždy', () => {
     expect(resolveThemeSeason('AUTO', new Date('2026-12-05T10:00:00Z'))).toBe('WINTER');
     expect(resolveThemeSeason('AUTO', new Date('2027-04-05T10:00:00Z'))).toBe('SPRING');

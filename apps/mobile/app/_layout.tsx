@@ -40,7 +40,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           // sezónne orámovanie hlavičky
-          headerStyle: { backgroundColor: season === 'CHRISTMAS' ? '#3a0d12' : ui.bar, ...(season ? { borderBottomColor: SEASON_HEADER_BORDER[season], borderBottomWidth: 1 } : {}) },
+          headerStyle: { backgroundColor: season === 'CHRISTMAS' ? '#3a0d12' : season === 'NEWYEAR' ? '#1a1038' : ui.bar, ...(season ? { borderBottomColor: SEASON_HEADER_BORDER[season], borderBottomWidth: 1 } : {}) },
           headerTintColor: ui.ink,
           headerTitleStyle: { fontWeight: '800' },
           contentStyle: { backgroundColor: ui.bg },
@@ -66,7 +66,7 @@ export default function RootLayout() {
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       </Stack>
       {season && <SeasonOverlay season={season} />}
-      {season === 'CHRISTMAS' && <ChristmasGreeting />}
+      {(season === 'CHRISTMAS' || season === 'NEWYEAR') && <ChristmasGreeting season={season} />}
     </View>
   );
 }

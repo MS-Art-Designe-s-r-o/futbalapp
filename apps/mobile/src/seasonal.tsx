@@ -56,6 +56,7 @@ interface FlakeSpec {
 
 const PETALS = ['#ffd0e2', '#ffffff', '#ffb3d1', '#fff0f5'];
 const XMAS = ['#ffffff', '#ffffff', '#ffffff', '#ffd166', '#ff7a7a', '#8bf0b0'];
+const CONFETTI = ['#f5d76e', '#ff4fa3', '#5fe0ff', '#ffffff', '#b58cff', '#7dffb0'];
 const LEAVES = ['#e8731c', '#c4421a', '#f2a01f', '#a8561a', '#d9531e'];
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]!;
 
@@ -63,11 +64,12 @@ const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]!;
 export const SEASON_HEADER_BORDER: Record<ThemeSeason, string> = {
   WINTER: '#8fbfe8',
   CHRISTMAS: '#ffd166',
+  NEWYEAR: '#f5d76e',
   SPRING: '#5fbf7a',
   SUMMER: '#ff9f7a',
   AUTUMN: '#c9702e',
 };
-export const SEASON_ICON: Record<ThemeSeason, string> = { WINTER: '❄', CHRISTMAS: '🎄', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' };
+export const SEASON_ICON: Record<ThemeSeason, string> = { WINTER: '❄', CHRISTMAS: '🎄', NEWYEAR: '🎆', SPRING: '🌸', SUMMER: '🌇', AUTUMN: '🍂' };
 
 function makeSpec(season: ThemeSeason, width: number): FlakeSpec {
   const base = {
@@ -75,6 +77,10 @@ function makeSpec(season: ThemeSeason, width: number): FlakeSpec {
     delay: Math.random() * 8000,
     rotate: `${Math.floor(Math.random() * 360)}deg`,
   };
+  if (season === 'NEWYEAR') {
+    const s = 5 + Math.random() * 4;
+    return { ...base, size: s, width: s, height: s * 0.5, radius: 1, color: pick(CONFETTI), duration: 6000 + Math.random() * 5000, sway: 14 + Math.random() * 18, opacity: 0.75 + Math.random() * 0.25 };
+  }
   if (season === 'SPRING') {
     const s = 5 + Math.random() * 4;
     return { ...base, size: s, width: s * 1.7, height: s, radius: s / 2, color: pick(PETALS), duration: 8000 + Math.random() * 7000, sway: 18 + Math.random() * 20, opacity: 0.55 + Math.random() * 0.4 };
@@ -131,7 +137,7 @@ export function SeasonOverlay({ season }: { season: ThemeSeason }) {
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => undefined);
   }, []);
-  const count = season === 'WINTER' || season === 'CHRISTMAS' ? 26 : season === 'SPRING' ? 18 : season === 'SUMMER' ? 16 : 14;
+  const count = season === 'WINTER' || season === 'CHRISTMAS' ? 26 : season === 'NEWYEAR' ? 30 : season === 'SPRING' ? 18 : season === 'SUMMER' ? 16 : 14;
   const flakes = useMemo<FlakeSpec[]>(() => Array.from({ length: count }, () => makeSpec(season, width)), [width, season, count]);
   if (reduce) return null;
   return (
@@ -143,36 +149,39 @@ export function SeasonOverlay({ season }: { season: ThemeSeason }) {
   );
 }
 
-const GREETING_KEY = 'fkknv:christmas-greeting';
+const GREETING_KEY = 'fkknv:holiday-greeting';
 
 /** Vianočný pozdrav (24. 12.): okno sa ukáže raz za deň pri otvorení aplikácie, zavrie sa tlačidlom. */
-export function ChristmasGreeting() {
+export function ChristmasGreeting({ season = 'CHRISTMAS' }: { season?: 'CHRISTMAS' | 'NEWYEAR' }) {
+  const ny = season === 'NEWYEAR';
   const [open, setOpen] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
   useEffect(() => {
     let alive = true;
     AsyncStorage.getItem(GREETING_KEY)
-      .then((v) => alive && setOpen(v !== today))
+      .then((v) => alive && setOpen(v !== `${season}:${today}`))
       .catch(() => alive && setOpen(true));
     return () => {
       alive = false;
     };
-  }, [today]);
+  }, [today, season]);
   const close = () => {
     setOpen(false);
-    AsyncStorage.setItem(GREETING_KEY, today).catch(() => undefined);
+    AsyncStorage.setItem(GREETING_KEY, `${season}:${today}`).catch(() => undefined);
   };
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
       <View style={xmas.backdrop}>
-        <View style={xmas.card}>
-          <Text style={xmas.emoji}>🎄</Text>
-          <Text style={xmas.title}>Veselé Vianoce!</Text>
+        <View style={[xmas.card, ny && xmas.cardNy]}>
+          <Text style={xmas.emoji}>{ny ? '🎆' : '🎄'}</Text>
+          <Text style={xmas.title}>{ny ? 'Šťastný nový rok!' : 'Veselé Vianoce!'}</Text>
           <Text style={xmas.text}>
-            FK Košická Nová Ves praje všetkým hráčom, rodičom a trénerom pokojné Vianoce a šťastný nový rok. Ďakujeme za podporu v roku 2026.
+            {ny
+              ? 'FK Košická Nová Ves praje všetkým hráčom, rodičom a trénerom šťastný nový rok 2027, veľa zdravia a športových radostí. Ďakujeme za skvelý rok 2026.'
+              : 'FK Košická Nová Ves praje všetkým hráčom, rodičom a trénerom pokojné Vianoce a šťastný nový rok. Ďakujeme za podporu v roku 2026.'}
           </Text>
           <Pressable style={xmas.btn} onPress={close}>
-            <Text style={xmas.btnText}>Ďakujeme, aj vám ⭐</Text>
+            <Text style={xmas.btnText}>{ny ? 'Ďakujeme, aj vám 🥂' : 'Ďakujeme, aj vám ⭐'}</Text>
           </Pressable>
         </View>
       </View>
@@ -183,6 +192,7 @@ export function ChristmasGreeting() {
 const xmas = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000b', justifyContent: 'center', padding: 24 },
   card: { backgroundColor: '#3a0d12', borderColor: '#ffd166', borderWidth: 2, borderRadius: 16, padding: 22, alignItems: 'center', gap: 10 },
+  cardNy: { backgroundColor: '#1a1038', borderColor: '#f5d76e' },
   emoji: { fontSize: 54 },
   title: { color: '#ffd166', fontSize: 26, fontWeight: '800' },
   text: { color: '#ffe9b0', fontSize: 16, textAlign: 'center', lineHeight: 23 },

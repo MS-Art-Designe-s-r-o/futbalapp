@@ -193,6 +193,25 @@ a:hover > .fk-card, .fk-app .fk-card.fk-link:hover { border-color: var(--lime); 
 @media (prefers-reduced-motion: reduce) { [data-season="christmas"] header::before { animation: none; } }
 [data-season="christmas"] .fk-app, [data-season="christmas"] { --lime: #ffd166; }
 
+/* ===== Silvester (31. 12.): polnočná modrofialová, zlato a konfety ===== */
+[data-season="newyear"] header {
+  background: linear-gradient(90deg, #120a33, #3b1466 50%, #120a33) !important;
+  border-bottom-color: #f5d76e !important;
+  box-shadow: 0 1px 22px #f5d76e55;
+}
+[data-season="newyear"] header::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 4px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ff4fa3, #f5d76e, #5fe0ff, #ff4fa3, #f5d76e, #5fe0ff);
+  background-size: 300px 4px;
+  animation: fk-ny-shine 4s linear infinite;
+}
+@keyframes fk-ny-shine { to { background-position: 300px 0; } }
+@media (prefers-reduced-motion: reduce) { [data-season="newyear"] header::before { animation: none; } }
+[data-season="newyear"] .fk-app, [data-season="newyear"] { --lime: #f5d76e; }
+
 /* ===== Jar: kvitnúca jar ===== */
 [data-season="spring"] header {
   background: linear-gradient(180deg, #12351f, #0c2415) !important;

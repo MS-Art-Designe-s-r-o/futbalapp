@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, getToken, setToken } from '@/lib/api';
-import { ChristmasBanner, SeasonFall } from '@/components/season-effects';
+import { ChristmasBanner, NewYearBanner, SeasonFall } from '@/components/season-effects';
 import { useSeason } from '@/lib/use-season';
 import { canManage, isGkCoachOnly, isStaff, useMe } from '@/lib/auth';
 
@@ -128,6 +128,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     <div className="relative isolate min-h-screen bg-[var(--bg)]" data-season={season?.toLowerCase()}>
       {season && <SeasonFall season={season} />}
       {season === 'CHRISTMAS' && <ChristmasBanner />}
+      {season === 'NEWYEAR' && <NewYearBanner />}
       {/* pozadie ako na webe fkknv.sk (štadión) — stlmené, aby zostal obsah čitateľný */}
       <div
         aria-hidden

@@ -5,6 +5,7 @@ import type { ThemeSeason } from '@fkknv/shared';
 
 const PETALS = ['#ffd0e2', '#ffffff', '#ffb3d1', '#fff0f5'];
 const XMAS = ['#ffffff', '#ffffff', '#ffffff', '#ffd166', '#ff7a7a', '#8bf0b0'];
+const CONFETTI = ['#f5d76e', '#ff4fa3', '#5fe0ff', '#ffffff', '#b58cff', '#7dffb0'];
 const LEAVES = ['#e8731c', '#c4421a', '#f2a01f', '#a8561a', '#d9531e'];
 
 /**
@@ -43,6 +44,7 @@ export function SeasonFall({ season }: { season: ThemeSeason }) {
         rot: Math.random() * Math.PI * 2,
         color: '#ffffff',
       };
+      if (season === 'NEWYEAR') return { ...base, r: 3 + Math.random() * 3, v: 30 + Math.random() * 45, drift: 12 + Math.random() * 22, a: 0.7 + Math.random() * 0.3, color: pick(CONFETTI) };
       if (season === 'CHRISTMAS') return { ...base, r: 1.4 + Math.random() * 3, color: pick(XMAS) };
       if (season === 'SPRING') return { ...base, r: 3 + Math.random() * 4, v: 20 + Math.random() * 30, drift: 18 + Math.random() * 24, color: pick(PETALS) };
       if (season === 'AUTUMN') return { ...base, r: 6 + Math.random() * 7, v: 25 + Math.random() * 35, drift: 20 + Math.random() * 26, color: pick(LEAVES) };
@@ -86,6 +88,11 @@ export function SeasonFall({ season }: { season: ThemeSeason }) {
           ctx.beginPath();
           ctx.arc(0, 0, f.r, 0, Math.PI * 2);
           ctx.fill();
+        } else if (season === 'NEWYEAR') {
+          ctx.rotate(f.rot + f.phase * 2.2);
+          ctx.globalAlpha = f.a;
+          ctx.fillStyle = f.color;
+          ctx.fillRect(-f.r, -f.r * 0.45, f.r * 2, f.r * 0.9);
         } else if (summer) {
           const pulse = 0.5 + 0.5 * Math.sin(f.phase * 1.6);
           ctx.globalAlpha = 0.25 + 0.6 * pulse * f.a;
@@ -145,13 +152,22 @@ export function SeasonFall({ season }: { season: ThemeSeason }) {
 
 /** Vianočný pás (24. 12.): krátke pozdravenie pod hlavičkou; dá sa zavrieť do konca návštevy. */
 export function ChristmasBanner() {
+  return <HolidayBanner icons={['🎄', '⭐']} text="Veselé Vianoce praje FK Košická Nová Ves — hráčom, rodičom aj trénerom!" bg="from-[#5a0f16] via-[#1b4a2a] to-[#5a0f16]" />;
+}
+
+/** Silvestrovský pás (31. 12.). */
+export function NewYearBanner() {
+  return <HolidayBanner icons={['🎆', '🥂']} text="Šťastný nový rok 2027 praje FK Košická Nová Ves! Ďakujeme za skvelý rok." bg="from-[#120a33] via-[#3b1466] to-[#120a33]" />;
+}
+
+function HolidayBanner({ icons, text, bg }: { icons: [string, string]; text: string; bg: string }) {
   const [open, setOpen] = useState(true);
   if (!open) return null;
   return (
-    <div className="relative z-30 flex items-center justify-center gap-3 bg-gradient-to-r from-[#5a0f16] via-[#1b4a2a] to-[#5a0f16] px-4 py-2 text-center text-sm font-semibold text-[#ffe9b0]">
-      <span aria-hidden>🎄</span>
-      <span>Veselé Vianoce praje FK Košická Nová Ves — hráčom, rodičom aj trénerom!</span>
-      <span aria-hidden>⭐</span>
+    <div className={`relative z-30 flex items-center justify-center gap-3 bg-gradient-to-r ${bg} px-4 py-2 text-center text-sm font-semibold text-[#ffe9b0]`}>
+      <span aria-hidden>{icons[0]}</span>
+      <span>{text}</span>
+      <span aria-hidden>{icons[1]}</span>
       <button type="button" onClick={() => setOpen(false)} aria-label="Zavrieť pozdrav" className="absolute right-3 top-1/2 -translate-y-1/2 px-2 text-[#ffe9b0]/80 hover:text-white">
         ✕
       </button>
