@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, getToken, setToken } from '@/lib/api';
-import { ChristmasBanner, NewYearBanner, HolidayStrip, NewYearDayBanner, SeasonFall, holidayStyle } from '@/components/season-effects';
+import { ChristmasBanner, NewYearBanner, HolidayStrip, NewYearDayBanner, SeasonFall } from '@/components/season-effects';
+import { holidayStyle } from '@/lib/holiday-style';
 import { isHolidayKey } from '@fkknv/shared';
 import { useSeason } from '@/lib/use-season';
 import { canManage, isGkCoachOnly, isStaff, useMe } from '@/lib/auth';
@@ -147,7 +148,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <a href={PUBLIC_SITE_URL} className="flex items-center gap-2 font-semibold" title="Verejný web klubu">
               <Image src="/logo.png" alt="FKKNV" width={24} height={38} className="h-8 w-auto" />
-              {season && <span aria-hidden>{SEASON_ICON[season]}</span>}FKKNV portál
+              {season && season in SEASON_ICON && <span aria-hidden>{SEASON_ICON[season as keyof typeof SEASON_ICON]}</span>}FKKNV portál
             </a>
             <nav className="flex flex-wrap items-center gap-4 text-sm">
               {navigation.map((entry) => {

@@ -92,13 +92,6 @@ function GlyphFall({ effect }: { effect: HolidayEffect }) {
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-40" />;
 }
 
-/** Farby hlavičky sviatku ako CSS premenné (použije ich globals.css / public.css cez [data-holiday]). */
-export function holidayStyle(season: ThemeSeason | null): React.CSSProperties | undefined {
-  if (!season || !isHolidayKey(season)) return undefined;
-  const h = HOLIDAYS[season];
-  return { '--hd-from': h.from, '--hd-to': h.to, '--hd-accent': h.accent, '--hd-border': h.border } as React.CSSProperties;
-}
-
 /** Pozdravný pás pre ostatné sviatky (Traja králi, Veľká noc, Deň matiek…); dá sa zavrieť. */
 export function HolidayStrip({ holiday }: { holiday: HolidayKey }) {
   const [open, setOpen] = useState(true);

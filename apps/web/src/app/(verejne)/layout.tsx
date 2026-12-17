@@ -5,7 +5,8 @@ import './public.css';
 import { SITE_NAME, SITE_URL } from '@/lib/verejne/site';
 import PublicHeader from '@/components/verejne/PublicHeader';
 import PublicFooter from '@/components/verejne/PublicFooter';
-import { ChristmasBanner, NewYearBanner, HolidayStrip, NewYearDayBanner, SeasonFall, holidayStyle } from '@/components/season-effects';
+import { ChristmasBanner, NewYearBanner, HolidayStrip, NewYearDayBanner, SeasonFall } from '@/components/season-effects';
+import { holidayStyle } from '@/lib/holiday-style';
 import { isHolidayKey } from '@fkknv/shared';
 import { getSeason } from '@/lib/verejne/public-api';
 
