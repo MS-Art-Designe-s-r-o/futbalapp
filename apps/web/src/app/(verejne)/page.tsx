@@ -5,7 +5,7 @@ import { getArticles, getEvents, getSponsors } from '@/lib/verejne/public-api';
 import { DEFAULT_TZ, dateKey, shiftDate } from '@/lib/verejne/format';
 import MatchCard from '@/components/verejne/MatchCard';
 import ArticleCard from '@/components/verejne/ArticleCard';
-import { HeroSponsorBadge, SponsorBand } from '@/components/verejne/SponsorBlocks';
+import { PartnerCta, SponsorBand } from '@/components/verejne/SponsorBlocks';
 import { pageMeta } from '@/lib/verejne/seo';
 import { SITE_URL } from '@/lib/verejne/site';
 
@@ -34,7 +34,9 @@ export default async function Home() {
     getSponsors(),
   ]);
   const heroProject = sponsors.find((s) => s.kind === 'PROJECT' && s.featured) ?? null;
-  const bandSponsors = sponsors.filter((s) => s.featured && s !== heroProject);
+  // Generálny partner = prvý zvýraznený partner (poradie určuje portál); v páse sa neopakuje.
+  const generalPartner = sponsors.find((s) => s.kind === 'PARTNER' && s.featured) ?? null;
+  const bandSponsors = sponsors.filter((s) => s.featured && s !== heroProject && s !== generalPartner);
   const tz = upcoming.club.timezone || DEFAULT_TZ;
   const nextMatches = upcoming.events.filter((e) => e.state !== 'FINISHED').slice(0, 3);
   const results = recent.events
@@ -48,7 +50,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
-      <section className={`hero${heroProject ? ' has-sponsor' : ''}`}>
+      <section className="hero">
         <Image className="hero-bg" src="/verejne/hero-bg-v2.jpg" alt="" fill priority sizes="100vw" quality={75} />
         <div className="hero-grid" />
         <div>
@@ -61,11 +63,10 @@ export default async function Home() {
           </div>
         </div>
         <div className="hero-number"><strong>1935</strong><small>TRADÍCIA, KTORÁ ŽIJE.</small></div>
-        {heroProject && <HeroSponsorBadge sponsor={heroProject} />}
         <span className="hero-caption">Hráči FK Košická Nová Ves</span>
       </section>
 
-      <SponsorBand sponsors={bandSponsors} />
+      <SponsorBand sponsors={bandSponsors} partner={generalPartner} project={heroProject} />
 
       <section className="join-banner">
         <div>
@@ -88,7 +89,7 @@ export default async function Home() {
         </div>
         {nextMatches.length ? (
           <div className="match-grid">
-            {nextMatches.map((e, i) => <MatchCard key={e.id} event={e} tz={tz} featured={i === 0} />)}
+            {nextMatches.map((e, i) => <MatchCard key={e.id} event={e} tz={tz} featured={i === 0} presenter={i === 0 ? generalPartner : null} />)}
           </div>
         ) : (
           <div className="empty">Zatiaľ nie sú naplánované žiadne zápasy.</div>
@@ -134,6 +135,8 @@ export default async function Home() {
           <div className="empty">Zatiaľ tu nie sú žiadne články.</div>
         )}
       </section>
+
+      <PartnerCta />
     </>
   );
 }

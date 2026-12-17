@@ -256,4 +256,23 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .dot-ico{height:16px;width:auto;vertical-align:-3px;margin-right:6px}
 .dot tfoot td{font:700 22px var(--head);border-top:2px solid var(--line);border-bottom:0;text-transform:uppercase}
 @media(max-width:800px){.dot-box{padding:18px}.dot-chart{height:180px}}
+.sponsor-marquee{flex:1;min-width:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.sponsor-track{display:flex;gap:14px;width:max-content;animation:sponsor-scroll 40s linear infinite}
+.sponsor-marquee:hover .sponsor-track,.sponsor-marquee:focus-within .sponsor-track{animation-play-state:paused}
+.sponsor-dup{display:flex;gap:14px}.sponsor-chip{flex:0 0 auto}
+@keyframes sponsor-scroll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.sponsor-track{animation:none}.sponsor-marquee{overflow-x:auto;mask-image:none}.sponsor-dup{display:none}}
+.match-presenter{display:flex;align-items:center;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid #ffffff15;font:700 10px var(--body);letter-spacing:2px;color:var(--muted)}
+.match-presenter img{display:block;height:42px;width:auto;max-width:150px;padding:6px 12px;background:#f2f5f5;object-fit:contain}
+.partner-cta{display:flex;justify-content:space-between;align-items:center;gap:28px;margin:10px 7% 50px;padding:38px 40px;background:var(--lime);color:#101910;position:relative;overflow:hidden}
+.partner-cta:before{content:'';position:absolute;right:-60px;top:-60px;width:260px;height:260px;border:34px solid #00000012;border-radius:50%}
+.partner-cta h2{font-size:54px;color:#101910!important}.partner-cta p{color:#33472f;max-width:560px;font-size:15px;margin:10px 0 0}
+.partner-cta-k{font:700 11px var(--body);letter-spacing:2.5px;color:#33472f}.partner-cta .btn{background:#0a1717!important;color:#fff;flex-shrink:0;position:relative}
+@media(max-width:800px){.partner-cta{flex-direction:column;align-items:flex-start;margin:0 6% 36px;padding:28px}.partner-cta h2{font-size:40px}}
+.sponsor-lead{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+.sponsor-lead-label{font:700 9px var(--body);letter-spacing:2px;color:var(--lime)}
+.sponsor-chip-lead{height:60px;padding:6px 18px;outline:2px solid var(--lime);outline-offset:-2px}
+.sponsor-chip-lead img{max-height:46px;max-width:190px}
+@media(min-width:1100px){.hero{min-height:clamp(580px,50vw,900px)}}
+@media(max-width:800px){.sponsor-marquee{flex-basis:100%;order:3}}
 }

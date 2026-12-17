@@ -1,9 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { PublicEventDto } from '@fkknv/shared';
+import type { PublicEventDto, PublicSponsorDto } from '@fkknv/shared';
 import { eventScore, fmtDay, fmtMonthOnly, fmtTime } from '@/lib/verejne/format';
 import StateBadge from './StateBadge';
 import ClubLogo from './ClubLogo';
+import { MatchPresenter } from './SponsorBlocks';
 
 function Side({ name, ours, logo }: { name: string; ours: boolean; logo?: string | null }) {
   return (
@@ -14,7 +15,7 @@ function Side({ name, ours, logo }: { name: string; ours: boolean; logo?: string
   );
 }
 
-export default function MatchCard({ event, tz, featured, label }: { event: PublicEventDto; tz: string; featured?: boolean; label?: string }) {
+export default function MatchCard({ event, tz, featured, label, presenter }: { event: PublicEventDto; tz: string; featured?: boolean; label?: string; presenter?: PublicSponsorDto | null }) {
   const m = event.match;
   const home = m?.homeName ?? event.title;
   const away = m?.awayName ?? '';
@@ -32,6 +33,7 @@ export default function MatchCard({ event, tz, featured, label }: { event: Publi
         {score ? <span className="versus score">{score}</span> : <span className="versus">VS</span>}
         {m && <Side name={away} ours={!m.isHome} logo={m.opponentLogoUrl} />}
       </div>
+      {presenter && <MatchPresenter sponsor={presenter} />}
       <div className="match-bottom">
         <b>{fmtDay(event.startAt, tz)}. {fmtMonthOnly(event.startAt, tz)} · {fmtTime(event.startAt, tz)}</b>
         <span>{m ? (m.isHome ? 'DOMA' : 'VONKU') : ''} &nbsp; ↗</span>
