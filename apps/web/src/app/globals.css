@@ -281,3 +281,6 @@ a:hover > .fk-card, .fk-app .fk-card.fk-link:hover { border-color: var(--lime); 
   opacity: .9;
 }
 [data-season="autumn"] { --lime: #ff9a3c; }
+
+/* Zvislý pás sponzorov na hlavnej stránke (public.css): @keyframes musia byť mimo vnoreného .fk-pub. */
+@keyframes rail-down { from { transform: translateY(-100%); } to { transform: translateY(var(--rail-h, 100%)); } }

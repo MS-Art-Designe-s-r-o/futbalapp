@@ -5,7 +5,7 @@ import { getArticles, getEvents, getSponsors } from '@/lib/verejne/public-api';
 import { DEFAULT_TZ, dateKey, shiftDate } from '@/lib/verejne/format';
 import MatchCard from '@/components/verejne/MatchCard';
 import ArticleCard from '@/components/verejne/ArticleCard';
-import { PartnerCta, SponsorBand } from '@/components/verejne/SponsorBlocks';
+import { PartnerCta, SponsorBand, SponsorRail } from '@/components/verejne/SponsorBlocks';
 import { pageMeta } from '@/lib/verejne/seo';
 import { SITE_URL } from '@/lib/verejne/site';
 
@@ -50,7 +50,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
-      <section className="hero">
+      <section className={`hero${bandSponsors.length || generalPartner || heroProject ? ' has-rail' : ''}`}>
         <Image className="hero-bg" src="/verejne/hero-bg-v2.jpg" alt="" fill priority sizes="100vw" quality={75} />
         <div className="hero-grid" />
         <div>
@@ -63,6 +63,7 @@ export default async function Home() {
           </div>
         </div>
         <div className="hero-number"><strong>1935</strong><small>TRADÍCIA, KTORÁ ŽIJE.</small></div>
+        <SponsorRail sponsors={bandSponsors} partner={generalPartner} project={heroProject} />
         <span className="hero-caption">Hráči FK Košická Nová Ves</span>
       </section>
 
