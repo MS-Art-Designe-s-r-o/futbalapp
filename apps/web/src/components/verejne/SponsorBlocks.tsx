@@ -17,13 +17,11 @@ export function SponsorLogo({ s, className }: { s: PublicSponsorDto; className?:
 
 /**
  * Pás „Podporujú nás“ pod úvodným obrázkom (obrázok ostáva voľný, aby bolo vidno hráčov v dresoch):
- * vľavo generálny partner, uprostred posuvné loga ostatných sponzorov, vpravo projekt spolufinancovaný
- * z verejných zdrojov. Posun sa pri nabehnutí myšou alebo fokuse zastaví.
+ * vľavo generálny partner, uprostred loga ostatných sponzorov (každé práve raz), vpravo projekt
+ * spolufinancovaný z verejných zdrojov.
  */
 export function SponsorBand({ sponsors, partner, project }: { sponsors: PublicSponsorDto[]; partner?: PublicSponsorDto | null; project?: PublicSponsorDto | null }) {
   if (sponsors.length === 0 && !partner && !project) return null;
-  // Aby pás nebol prázdny, polovica trate sa opakuje, kým nemá aspoň 8 log.
-  const half = sponsors.length ? Array.from({ length: Math.ceil(8 / sponsors.length) }, () => sponsors).flat() : [];
   return (
     <section className="sponsor-band" aria-label="Sponzori klubu">
       <span className="sponsor-band-title">PODPORUJÚ NÁS</span>
@@ -33,19 +31,11 @@ export function SponsorBand({ sponsors, partner, project }: { sponsors: PublicSp
           <SponsorLogo s={partner} className="sponsor-chip sponsor-chip-lead" />
         </div>
       )}
-      {half.length > 0 && (
-        <div className="sponsor-marquee">
-          <div className="sponsor-track">
-            {half.map((s, i) => (
-              <SponsorLogo key={`a${i}`} s={s} className="sponsor-chip" />
-            ))}
-            {/* Kópia pre plynulú slučku: skrytá pre čítačky a klávesnicu. */}
-            <div className="sponsor-dup" aria-hidden="true" {...{ inert: true }}>
-              {half.map((s, i) => (
-                <SponsorLogo key={`b${i}`} s={s} className="sponsor-chip" />
-              ))}
-            </div>
-          </div>
+      {sponsors.length > 0 && (
+        <div className="sponsor-band-logos">
+          {sponsors.map((s) => (
+            <SponsorLogo key={s.id} s={s} className="sponsor-chip" />
+          ))}
         </div>
       )}
       {project && (
