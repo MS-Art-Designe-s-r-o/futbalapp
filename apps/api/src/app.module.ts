@@ -11,6 +11,7 @@ import { TransfersModule } from './transfers/transfers.module';
 import { TasksModule } from './tasks/tasks.module';
 import { LostFoundModule } from './lost-found/lost-found.module';
 import { PollsModule } from './polls/polls.module';
+import { SponsorsModule } from './sponsors/sponsors.module';
 import { SeasonsModule } from './seasons/seasons.module';
 import { RegistrationModule } from './registration/registration.module';
 import { EventsModule } from './events/events.module';
@@ -46,6 +47,7 @@ import { HealthController } from './health.controller';
     TasksModule,
     LostFoundModule,
     PollsModule,
+    SponsorsModule,
     SeasonsModule,
     RegistrationModule,
     EventsModule,

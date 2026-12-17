@@ -132,6 +132,17 @@ export interface PublicPageDto {
   updatedAt: string;
 }
 
+export interface PublicSponsorDto {
+  id: string;
+  name: string;
+  kind: 'PARTNER' | 'PROJECT';
+  description: string | null;
+  url: string | null;
+  featured: boolean;
+  /** '/api/v1/public/sponsors/:id/logo' */
+  logoUrl: string;
+}
+
 export interface PublicPersonDto {
   id: string;
   name: string;

@@ -10,6 +10,7 @@ import type {
   PublicPageDto,
   PublicPageListItemDto,
   PublicPersonDto,
+  PublicSponsorDto,
   PublicSquadDto,
   PublicTeamDto,
   PublicTeamsDto,
@@ -30,6 +31,7 @@ import {
   TEAM_CATEGORY_SELECT,
   clubConfig,
   decodePhotoDataUrl,
+  decodeLogoDataUrl,
   parseDay,
   publicStatus,
   statusRank,
@@ -174,6 +176,21 @@ export class PublicService {
       }));
 
     return { team: this.toTeamDto(team, team._count.memberships), season: toSeasonDto(season), players };
+  }
+
+  /** Zverejnení sponzori (bez dát loga — logo sa berie z /public/sponsors/:id/logo). */
+  async sponsors(): Promise<PublicSponsorDto[]> {
+    const rows = await this.prisma.sponsor.findMany({
+      where: { published: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, name: true, kind: true, description: true, url: true, featured: true },
+    });
+    return rows.map((r) => ({ ...r, logoUrl: `/api/v1/public/sponsors/${r.id}/logo` }));
+  }
+
+  async sponsorLogo(id: string): Promise<{ mime: string; buffer: Buffer } | null> {
+    const row = await this.prisma.sponsor.findFirst({ where: { id, published: true }, select: { logoDataUrl: true } });
+    return decodeLogoDataUrl(row?.logoDataUrl);
   }
 
   /** Fotka hráča len pri súhlase so zverejnením profilu aj fotky. null = 404. */

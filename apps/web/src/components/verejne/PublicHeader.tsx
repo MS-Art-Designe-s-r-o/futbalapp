@@ -10,6 +10,7 @@ export const PUBLIC_NAV = [
   { href: '/muzstva', label: 'Mužstvá' },
   { href: '/kalendar', label: 'Zápasy & tréningy' },
   { href: '/klub', label: 'Klub' },
+  { href: '/sponzori', label: 'Sponzori' },
   { href: '/novinky', label: 'Novinky' },
   { href: '/galeria', label: 'Galéria' },
 ];

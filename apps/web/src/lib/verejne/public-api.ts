@@ -7,6 +7,7 @@ import type {
   PublicEventsDto,
   PublicPageDto,
   PublicPersonDto,
+  PublicSponsorDto,
   PublicSquadDto,
   PublicTeamsDto,
 } from '@fkknv/shared';
@@ -118,6 +119,16 @@ export async function getDocuments(category?: PublicDocumentCategory): Promise<P
   const d = await request<PublicDocumentDto[]>('/documents', { category });
   if (!Array.isArray(d)) throw new PublicDataUnavailableError('Verejné API nevrátilo zoznam dokumentov');
   return d;
+}
+
+/** Zverejnení sponzori klubu. Pri výpadku API vráti prázdny zoznam — sponzori nikdy nezhodia stránku. */
+export async function getSponsors(): Promise<PublicSponsorDto[]> {
+  try {
+    const d = await request<PublicSponsorDto[]>('/sponsors');
+    return Array.isArray(d) ? d : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Absolútna URL pre BROWSER: origin verejnej adresy API + relatívna cesta ('/api/v1/public/...'). */

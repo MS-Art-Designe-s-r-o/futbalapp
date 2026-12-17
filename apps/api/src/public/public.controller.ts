@@ -82,6 +82,29 @@ export class PublicController {
     res.end(photo.buffer);
   }
 
+  @Get('sponsors')
+  @Header('Cache-Control', CACHE_60)
+  sponsors() {
+    return this.publicService.sponsors();
+  }
+
+  @Get('sponsors/:id/logo')
+  async sponsorLogo(@Param('id') id: string, @Res() res: Response) {
+    const logo = await this.publicService.sponsorLogo(id);
+    if (!logo) {
+      res.status(404).setHeader('Cache-Control', 'no-store');
+      res.end();
+      return;
+    }
+    res.setHeader('Content-Type', logo.mime);
+    res.setHeader('Content-Length', String(logo.buffer.length));
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // SVG otvorený priamo nesmie spúšťať skripty
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    res.end(logo.buffer);
+  }
+
   @Get('articles')
   @Header('Cache-Control', CACHE_60)
   articles(@Query('limit') limit?: string) {

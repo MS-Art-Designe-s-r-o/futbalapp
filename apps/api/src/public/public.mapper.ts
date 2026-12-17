@@ -268,6 +268,15 @@ export function decodePhotoDataUrl(dataUrl: string | null | undefined): { mime: 
   return { mime: mime === 'image/jpg' ? 'image/jpeg' : mime, buffer };
 }
 
+/** Logo sponzora z data URL (PNG/JPEG/WebP/SVG). SVG sa servíruje s nosniff a bez skriptov (img tag skripty nespúšťa). */
+export function decodeLogoDataUrl(dataUrl: string | null | undefined): { mime: string; buffer: Buffer } | null {
+  if (!dataUrl) return null;
+  const m = /^data:(image\/(?:png|jpeg|webp|svg\+xml));base64,(.*)$/s.exec(dataUrl);
+  if (!m) return null;
+  const buffer = Buffer.from(m[2]!, 'base64');
+  return buffer.length ? { mime: m[1]!, buffer } : null;
+}
+
 // ---------------------------------------------------------------- klubový obsah
 
 /** Verejne viditeľné stavy (DRAFT nikdy). Poradie = PUBLISHED pred ARCHIVED. */

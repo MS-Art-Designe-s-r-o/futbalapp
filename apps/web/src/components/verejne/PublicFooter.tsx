@@ -14,6 +14,7 @@ export default function PublicFooter() {
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} FK Košická Nová Ves</span>
+        <Link href="/sponzori">Sponzori</Link>
         <Link href="/klub/zverejnovanie">Zverejňovanie</Link>
         <Link href="/klubovy-portal">O portáli a aplikácii</Link>
         <Link href="/dokumenty/ochrana-osobnych-udajov">Ochrana osobných údajov</Link>

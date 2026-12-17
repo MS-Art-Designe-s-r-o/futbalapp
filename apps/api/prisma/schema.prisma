@@ -1575,3 +1575,28 @@ model PollVote {
 
   @@unique([pollId, userId])
 }
+
+/// Sponzori a spolufinancované projekty klubu (verejná stránka /sponzori a pás na úvodnej stránke webu).
+model Sponsor {
+  id           String      @id @default(cuid())
+  name         String
+  kind         SponsorKind @default(PARTNER)
+  /// popis (pri projekte napr. názov projektu, výška dotácie, termín realizácie)
+  description  String?
+  url          String?
+  /// "data:image/png;base64,..." (logo alebo tabuľa sponzora)
+  logoDataUrl  String
+  /// zobraziť aj na úvodnej stránke webu
+  featured     Boolean     @default(false)
+  published    Boolean     @default(true)
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([published, sortOrder])
+}
+
+enum SponsorKind {
+  PARTNER
+  PROJECT
+}

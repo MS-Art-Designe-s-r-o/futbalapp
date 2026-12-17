@@ -205,4 +205,29 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .pcard-num{position:absolute!important;right:12px;bottom:34px;font:800 64px/1 var(--head);color:#ffffff40;pointer-events:none}
 .pcard.has-photo .pcard-num{color:#ffffff55}
 .pcard-jersey{position:absolute;left:50%;top:44px;width:74%;transform:translateX(-50%);filter:drop-shadow(0 8px 14px #0008)}
+
+/* ===== Sponzori ===== */
+.hero-sponsor{position:absolute;right:5%;bottom:52px;width:min(300px,26vw);display:block;border:1px solid #ffffff30;background:#0a1118cc;padding:8px;backdrop-filter:blur(4px);transition:transform .2s,border-color .2s}
+.hero-sponsor:hover{transform:translateY(-3px);border-color:var(--lime)}
+.hero-sponsor-label{display:block;font:700 9px var(--body);letter-spacing:2px;color:#c2ccd3;margin:0 0 6px 2px}
+.hero-sponsor img{display:block;width:100%;height:auto}
+.hero.has-sponsor .hero-number{display:none}
+.sponsor-band{display:flex;align-items:center;gap:28px;padding:18px 7%;background:#0d161d;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sponsor-band-title{font:600 12px var(--body);letter-spacing:2px;color:var(--muted);white-space:nowrap}
+.sponsor-band-logos{display:flex;gap:14px;flex-wrap:wrap;align-items:center;flex:1}
+.sponsor-chip{display:flex;align-items:center;justify-content:center;height:54px;padding:6px 14px;background:#f2f5f5;border-radius:4px}
+.sponsor-chip img{display:block;max-height:42px;max-width:150px;width:auto;height:auto;object-fit:contain}
+.project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:20px}
+.project-card{display:flex;flex-direction:column;gap:16px;padding:16px;background:var(--panel);border:1px solid var(--line)}
+.project-logo{display:block}
+.project-logo img{display:block;width:100%;height:auto}
+.project-card h3{font-size:26px;margin:0 0 6px}
+.project-card p{margin:0;font-size:14px}
+.partner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px}
+.partner-card{display:flex;flex-direction:column;gap:10px;padding:18px;background:var(--panel);border:1px solid var(--line)}
+.partner-logo{display:flex;align-items:center;justify-content:center;height:110px;background:#f2f5f5;border-radius:4px;padding:12px}
+.partner-logo img{max-width:100%;max-height:86px;width:auto;height:auto;object-fit:contain}
+.partner-card h3{font-size:22px}
+.partner-card p{margin:0;font-size:13px}
+@media(max-width:800px){.hero-sponsor{display:none}.sponsor-band{gap:14px;padding:16px 6%}.hero.has-sponsor .hero-number{display:none}}
 }

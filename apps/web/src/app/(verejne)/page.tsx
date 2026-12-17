@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getArticles, getEvents } from '@/lib/verejne/public-api';
+import { getArticles, getEvents, getSponsors } from '@/lib/verejne/public-api';
 import { DEFAULT_TZ, dateKey, shiftDate } from '@/lib/verejne/format';
 import MatchCard from '@/components/verejne/MatchCard';
 import ArticleCard from '@/components/verejne/ArticleCard';
+import { HeroSponsorBadge, SponsorBand } from '@/components/verejne/SponsorBlocks';
 import { pageMeta } from '@/lib/verejne/seo';
 import { SITE_URL } from '@/lib/verejne/site';
 
@@ -26,11 +27,14 @@ const JSON_LD = JSON.stringify({
 
 export default async function Home() {
   const today = dateKey(new Date(), DEFAULT_TZ);
-  const [upcoming, recent, articles] = await Promise.all([
+  const [upcoming, recent, articles, sponsors] = await Promise.all([
     getEvents({ type: 'match', from: today, limit: 6 }),
     getEvents({ type: 'match', from: shiftDate(today, -120), to: today, limit: 100 }),
     getArticles(),
+    getSponsors(),
   ]);
+  const heroProject = sponsors.find((s) => s.kind === 'PROJECT' && s.featured) ?? null;
+  const bandSponsors = sponsors.filter((s) => s.featured && s !== heroProject);
   const tz = upcoming.club.timezone || DEFAULT_TZ;
   const nextMatches = upcoming.events.filter((e) => e.state !== 'FINISHED').slice(0, 3);
   const results = recent.events
@@ -44,7 +48,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
-      <section className="hero">
+      <section className={`hero${heroProject ? ' has-sponsor' : ''}`}>
         <Image className="hero-bg" src="/verejne/hero-bg-v2.jpg" alt="" fill priority sizes="100vw" quality={75} />
         <div className="hero-grid" />
         <div>
@@ -57,8 +61,11 @@ export default async function Home() {
           </div>
         </div>
         <div className="hero-number"><strong>1935</strong><small>TRADÍCIA, KTORÁ ŽIJE.</small></div>
+        {heroProject && <HeroSponsorBadge sponsor={heroProject} />}
         <span className="hero-caption">Hráči FK Košická Nová Ves</span>
       </section>
+
+      <SponsorBand sponsors={bandSponsors} />
 
       <section className="join-banner">
         <div>
