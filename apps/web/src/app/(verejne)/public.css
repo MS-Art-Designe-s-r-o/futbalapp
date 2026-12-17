@@ -230,4 +230,30 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .partner-card h3{font-size:22px}
 .partner-card p{margin:0;font-size:13px}
 @media(max-width:800px){.hero-sponsor{display:none}.sponsor-band{gap:14px;padding:16px 6%}.hero.has-sponsor .hero-number{display:none}}
+/* Dotácie (/dotacie) */
+.dot-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin:0 0 30px}
+.dot-card{position:relative;padding:18px 84px 18px 20px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c,#fff);text-align:left;color:var(--white);cursor:pointer;transition:transform .2s,border-color .2s}
+.dot-card:hover{transform:translateY(-2px)}.dot-card.sel{background:#16232d;border-color:var(--c)}
+.dot-card.big{--c:var(--red);cursor:default;padding-right:20px}.dot-card.big:hover{transform:none}
+.dot-card small{display:block;color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
+.dot-card strong{display:block;margin-top:6px;font:700 34px/1 var(--head);white-space:nowrap}
+.dot-logo{position:absolute;right:14px;top:50%;transform:translateY(-50%);max-height:54px;max-width:70px;width:auto;height:auto}
+.dot-box{background:var(--panel);border:1px solid var(--line);padding:26px;margin-bottom:26px}
+.dot-box h2{font-size:28px;margin-bottom:20px}
+.dot-chart{display:flex;align-items:flex-end;gap:7px;height:240px;border-bottom:1px solid var(--line)}
+.dot-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.dot-col i{display:block;width:100%}.dot-col span{position:absolute;bottom:-24px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted)}
+.dot-leg{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:38px;font-size:13px;color:var(--muted)}
+.dot-leg em{display:inline-block;width:11px;height:11px;margin-right:7px;vertical-align:-1px}
+.dot-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.dot-scroll{overflow-x:auto}.dot table{width:100%;border-collapse:collapse;font-size:15px}
+.dot th,.dot td{padding:12px;border-bottom:1px solid var(--line);text-align:left}
+.dot th{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.dot th button{background:none;padding:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+.dot td.n,.dot th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.dot tbody tr:hover{background:#16232d}.dot td:nth-child(4){color:var(--muted)}
+.dot-tag{display:inline-block;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.dot-ico{height:16px;width:auto;vertical-align:-3px;margin-right:6px}
+.dot tfoot td{font:700 22px var(--head);border-top:2px solid var(--line);border-bottom:0;text-transform:uppercase}
+@media(max-width:800px){.dot-box{padding:18px}.dot-chart{height:180px}}
 }

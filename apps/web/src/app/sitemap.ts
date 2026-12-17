@@ -7,7 +7,7 @@ import { SITE_URL } from '@/lib/verejne/site';
 export const dynamic = 'force-dynamic';
 
 const STATIC_ROUTES = [
-  '/', '/muzstva', '/kalendar', '/klub', '/klub/historia', '/klub/funkcionari', '/klub/zverejnovanie', '/klub/kontakt', '/klub/podpora', '/sponzori',
+  '/', '/muzstva', '/kalendar', '/klub', '/klub/historia', '/klub/funkcionari', '/klub/zverejnovanie', '/klub/kontakt', '/klub/podpora', '/sponzori', '/dotacie',
   '/novinky', '/galeria', '/klubovy-portal', '/registracia', '/podpora', '/dokumenty/ochrana-osobnych-udajov',
 ];
 

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 export const PUBLIC_NAV = [
+  { href: '/dotacie', label: 'Dotácie' },
   { href: '/', label: 'Domov' },
   { href: '/muzstva', label: 'Mužstvá' },
   { href: '/kalendar', label: 'Zápasy & tréningy' },
