@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { api, getToken } from '@/api';
 import {
   clearSavedLogin,
@@ -42,6 +42,7 @@ function askYesNo(title: string, message: string): Promise<boolean> {
 
 export default function LoginScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -83,10 +84,14 @@ export default function LoginScreen() {
 
   useEffect(() => {
     let alive = true;
+    let unsub: (() => void) | undefined;
     (async () => {
       const token = await getToken();
       if (token) {
-        router.replace('/dashboard');
+        // ak medzitým notifikácia otvorila inú obrazovku (napr. anketu), neprepisuj ju prehľadom
+        if (!alive) return;
+        if (navigation.isFocused()) router.replace('/dashboard');
+        else unsub = navigation.addListener('focus', () => router.replace('/dashboard')); // po návrate späť
         return;
       }
       const [info, saved, pref] = await Promise.all([getBiometricInfo(), loadSavedLogin(), getRememberPref()]);
@@ -104,8 +109,9 @@ export default function LoginScreen() {
     })();
     return () => {
       alive = false;
+      unsub?.();
     };
-  }, [router, onBiometricLogin]);
+  }, [router, navigation, onBiometricLogin]);
 
   async function offerSaveLogin(loginEmail: string, loginPassword: string) {
     if (!bio.available || !remember) return;
