@@ -18,6 +18,12 @@ export class SponsorsController {
     return this.service.create(body ?? {});
   }
 
+  /** Návrh názvu a loga podľa webovej adresy sponzora (nič neukladá). */
+  @Post('from-web')
+  fromWeb(@Body() body: { url?: string }) {
+    return this.service.fromWeb(body?.url);
+  }
+
   @Patch(':id')
   update(@Param('id') id: string, @Body() body: SponsorInput) {
     return this.service.update(id, body ?? {});

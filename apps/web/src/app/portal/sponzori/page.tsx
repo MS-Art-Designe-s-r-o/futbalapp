@@ -53,6 +53,12 @@ async function prepareLogo(file: File): Promise<string> {
   }
 }
 
+function dataUrlToFile(dataUrl: string): File {
+  const [head, b64] = dataUrl.split(',');
+  const type = head.slice(5, head.indexOf(';'));
+  return new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], 'logo', { type });
+}
+
 export default function SponsorsAdminPage() {
   const { me } = useMe();
   const [items, setItems] = useState<Sponsor[] | null>(null);
@@ -148,6 +154,40 @@ function SponsorModal({ item, onClose, onSaved }: { item: Sponsor | null; onClos
       setError(e instanceof Error ? e.message : 'Obrázok zlyhal');
     }
   }
+  const [options, setOptions] = useState<string[]>([]);
+  const [fetching, setFetching] = useState(false);
+  const [fetched, setFetched] = useState('');
+
+  async function fromWeb() {
+    const address = url.trim();
+    if (!address || fetching) return;
+    setFetched(address);
+    setFetching(true);
+    setError(null);
+    try {
+      const r = await api<{ name: string; logos: string[] }>('/sponsors/from-web', { method: 'POST', body: JSON.stringify({ url: address }) });
+      const ready: string[] = [];
+      for (const data of r.logos) {
+        try {
+          ready.push(await prepareLogo(dataUrlToFile(data)));
+        } catch {
+          // obrázok, ktorý prehliadač nevie zobraziť, vynecháme
+        }
+      }
+      setName((n) => n.trim() || r.name);
+      setOptions(ready);
+      if (ready.length) setLogo(ready[0]);
+      else setError('Na webe sa nenašlo žiadne logo, nahrajte ho ručne.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Načítanie z webu zlyhalo');
+    } finally {
+      setFetching(false);
+    }
+  }
+  /** Po zadaní adresy sa logo hľadá samo, ak ešte žiadne nie je. */
+  function autoFromWeb() {
+    if (!logo && url.trim().includes('.') && url.trim() !== fetched) void fromWeb();
+  }
   async function save() {
     setBusy(true);
     setError(null);
@@ -165,6 +205,25 @@ function SponsorModal({ item, onClose, onSaved }: { item: Sponsor | null; onClos
   return (
     <Modal open onClose={onClose} title={item ? 'Upraviť sponzora' : 'Nový sponzor'}>
       <div className="space-y-3 text-sm">
+        <div className="text-gray-500">
+          <label htmlFor="sponsor-url">Web sponzora (stačí zadať adresu, logo a názov sa doplnia)</label>
+          <div className="flex gap-2">
+            <input id="sponsor-url" value={url} onChange={(e) => setUrl(e.target.value)} onBlur={autoFromWeb} onKeyDown={(e) => e.key === 'Enter' && void fromWeb()} maxLength={300} placeholder="www.firma.sk" className={cls} />
+            <Button variant="ghost" onClick={() => void fromWeb()} disabled={fetching || !url.trim()}>{fetching ? 'Hľadám…' : 'Načítať logo'}</Button>
+          </div>
+        </div>
+        {options.length > 1 && (
+          <div className="text-gray-500">Nájdené obrázky (kliknutím vyberte logo)
+            <div className="mt-1 flex flex-wrap gap-2">
+              {options.map((o, i) => (
+                <button key={i} type="button" onClick={() => setLogo(o)} aria-pressed={logo === o} className={`flex h-16 w-24 items-center justify-center rounded border-2 bg-gray-300 p-1 ${logo === o ? 'border-[var(--lime)]' : 'border-transparent'}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={o} alt={`Návrh loga ${i + 1}`} className="max-h-full max-w-full object-contain" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <label className="block text-gray-500">Názov
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Košický samosprávny kraj" className={cls} />
         </label>
@@ -175,7 +234,7 @@ function SponsorModal({ item, onClose, onSaved }: { item: Sponsor | null; onClos
             ))}
           </div>
         </div>
-        <label className="block text-gray-500">Logo alebo tabuľa (PNG, JPEG, WebP, SVG)
+        <label className="block text-gray-500">Alebo nahrajte logo či tabuľu ručne (PNG, JPEG, WebP, SVG)
           <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(e) => onFile(e.target.files?.[0])} className="mt-1 block text-xs" />
         </label>
         {logo && (
@@ -184,9 +243,6 @@ function SponsorModal({ item, onClose, onSaved }: { item: Sponsor | null; onClos
         )}
         <label className="block text-gray-500">Popis (pri projekte názov, výška dotácie a termín)
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={3} placeholder="Rekonštrukcia osvetlenia športového areálu pri ZŠ Krosnianska 2. Výška dotácie 4 500 €. Realizácia 08–10/2026." className={cls} />
-        </label>
-        <label className="block text-gray-500">Web sponzora (voliteľné)
-          <input value={url} onChange={(e) => setUrl(e.target.value)} maxLength={300} placeholder="https://www.kosice.sk" className={cls} />
         </label>
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2 text-gray-700"><input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />Na úvodnej stránke</label>

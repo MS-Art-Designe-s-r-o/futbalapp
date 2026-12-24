@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { fetchSiteLogos } from './web-logo';
 
 export interface SponsorInput {
   name?: string;
@@ -51,6 +52,16 @@ export class SponsorsService {
       throw new BadRequestException('Logo musí byť obrázok (PNG, JPEG, WebP alebo SVG) do 1,8 MB');
     }
     return v;
+  }
+
+  async fromWeb(input: string | undefined) {
+    const url = cleanSponsorUrl(typeof input === 'string' ? input : null);
+    if (!url) throw new BadRequestException('Zadajte adresu webu sponzora');
+    try {
+      return await fetchSiteLogos(url);
+    } catch {
+      throw new BadRequestException('Web sponzora sa nepodarilo načítať. Skontrolujte adresu alebo nahrajte logo ručne.');
+    }
   }
 
   async create(input: SponsorInput) {
