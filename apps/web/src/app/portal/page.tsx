@@ -10,6 +10,7 @@ import { Card, PlayerPos } from '@/components/ui';
 import { AddressLink } from '@/components/AddressLink';
 import { UpcomingEvents, type UpcomingEvent } from '@/components/upcoming-events';
 import { NominationRequestsPanel } from '@/components/cross-nomination';
+import { SeasonSummary } from '@/components/season-summary';
 
 interface PlayedMatch {
   id: string;
@@ -131,6 +132,8 @@ export default function DashboardPage() {
       {staff && <PlayersByGroup />}
 
       <UpcomingEvents events={events} showMedia={canManage(me)} />
+
+      <SeasonSummary />
 
       <PlayedMatches matches={played} />
     </div>

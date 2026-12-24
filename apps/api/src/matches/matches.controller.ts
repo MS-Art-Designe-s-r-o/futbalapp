@@ -36,6 +36,12 @@ export class MatchesController {
     return this.matchesService.playerStats({ categoryCode, teamId, isDemo: user.isDemo });
   }
 
+  /** Bilancia mládežníckych A družstiev v aktívnej sezóne (len súhrnné čísla). */
+  @Get('season-summary')
+  seasonSummary(@CurrentUser() user: AuthUser) {
+    return this.matchesService.seasonSummary(!!user.isDemo);
+  }
+
   /** Moje (a detí) nominácie na potvrdenie účasti (U17/U19/Muži). */
   @Get('my/nominations')
   myNominations(@CurrentUser() user: AuthUser) {

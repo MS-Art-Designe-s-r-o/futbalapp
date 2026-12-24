@@ -9,6 +9,7 @@ import { VeoService } from '../veo/veo.service';
 import { EventNotifyService } from '../events/event-notify.service';
 import type { AuthUser } from '../auth/current-user.decorator';
 import { applyTimerAction } from './match-timer';
+import { summarizeSeason } from './season-summary';
 
 /** Kategórie, kde hráč potvrdzuje účasť na zápase. */
 const CONFIRM_CATEGORIES = ['U17', 'U19', 'MUZI'];
@@ -830,6 +831,26 @@ export class MatchesService {
   }
 
   /** Štatistiky hráčov: góly a asistencie. Filter podľa kategórie alebo družstva. */
+  async seasonSummary(isDemo: boolean) {
+    const season = await this.prisma.season.findFirst({ where: { isActive: true }, select: { id: true, name: true } });
+    if (!season) return { season: null, teams: [], missing: 0 };
+    const rows = await this.prisma.match.findMany({
+      where: { event: { seasonId: season.id, isDemo, team: { isGoalkeeperGroup: false } } },
+      select: {
+        state: true,
+        scoreUs: true,
+        scoreThem: true,
+        event: { select: { startAt: true, team: { select: { name: true, teamCategory: { select: { code: true } } } } } },
+      },
+    });
+    const matches = rows.flatMap((r) =>
+      r.event.team
+        ? [{ state: r.state, scoreUs: r.scoreUs, scoreThem: r.scoreThem, startAt: r.event.startAt, teamName: r.event.team.name, categoryCode: r.event.team.teamCategory.code }]
+        : [],
+    );
+    return { season: season.name, ...summarizeSeason(matches) };
+  }
+
   async playerStats(filter: { categoryCode?: string; teamId?: string; isDemo?: boolean }) {
     const matchWhere = {
       event: {
