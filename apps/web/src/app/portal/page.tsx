@@ -133,7 +133,7 @@ export default function DashboardPage() {
 
       <UpcomingEvents events={events} showMedia={canManage(me)} />
 
-      <SeasonSummary />
+      {canManage(me) && <SeasonSummary />}
 
       <PlayedMatches matches={played} />
     </div>

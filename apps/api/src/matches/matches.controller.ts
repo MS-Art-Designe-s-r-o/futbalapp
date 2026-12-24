@@ -36,8 +36,9 @@ export class MatchesController {
     return this.matchesService.playerStats({ categoryCode, teamId, isDemo: user.isDemo });
   }
 
-  /** Bilancia mládežníckych A družstiev v aktívnej sezóne (len súhrnné čísla). */
+  /** Bilancia mládežníckych A družstiev v aktívnej sezóne (vidí len vedenie a tréneri). */
   @Get('season-summary')
+  @Roles('ADMIN', 'MANAGER', 'COACH')
   seasonSummary(@CurrentUser() user: AuthUser) {
     return this.matchesService.seasonSummary(!!user.isDemo);
   }
