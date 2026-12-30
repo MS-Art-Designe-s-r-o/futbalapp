@@ -41,7 +41,7 @@ export default function DotacieView() {
         {DOTACIA_ZDROJE.map((z) => (
           <button key={z.id} type="button" className={`dot-card${zdroj === z.id ? ' sel' : ''}`} style={{ ['--c' as string]: z.farba }} aria-pressed={zdroj === z.id} onClick={() => setZdroj(zdroj === z.id ? '' : z.id)}>
             {z.logo && <Image className="dot-logo" src={z.logo} alt="" width={z.id === 'fps' ? 80 : 46} height={z.id === 'fps' ? 37 : 54} />}
-            <small>{z.nazov}</small>
+            <small title={z.skratka && z.nazov} style={z.skratka ? { textTransform: 'none' } : undefined}>{z.skratka ?? z.nazov}</small>
             <strong>{eur(spolu(z.id))}</strong>
           </button>
         ))}
