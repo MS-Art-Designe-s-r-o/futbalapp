@@ -99,7 +99,14 @@ export default function DotacieView() {
                       </span>
                     </td>
                     <td className="n">{eur(d.suma)}</td>
-                    <td>{d.pozn ?? ''}</td>
+                    <td>
+                      {d.pozn}
+                      {z.logaPoskytovatelov && (
+                        <div className="dot-posk">
+                          {z.logaPoskytovatelov.map((l) => <Image key={l.src} {...l} alt={l.alt} />)}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 );
               })}

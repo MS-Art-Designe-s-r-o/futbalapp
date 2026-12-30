@@ -253,6 +253,7 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .dot td.n,.dot th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 .dot tbody tr:hover{background:#16232d}.dot td:nth-child(4){color:var(--muted)}
 .dot-tag{display:inline-block;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.dot-posk{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.dot-posk img{width:150px;height:auto;background:#fff;border-radius:4px}
 .dot-ico{height:16px;width:auto;vertical-align:-3px;margin-right:6px}
 .dot tfoot td{font:700 22px var(--head);border-top:2px solid var(--line);border-bottom:0;text-transform:uppercase}
 @media(max-width:800px){.dot-box{padding:18px}.dot-chart{height:180px}}
