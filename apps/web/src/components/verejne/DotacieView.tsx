@@ -40,7 +40,11 @@ export default function DotacieView() {
         <div className="dot-card big"><small>Spolu {roky[0]} – {roky[roky.length - 1]}</small><strong>{eur(spolu())}</strong></div>
         {DOTACIA_ZDROJE.map((z) => (
           <button key={z.id} type="button" className={`dot-card${zdroj === z.id ? ' sel' : ''}`} style={{ ['--c' as string]: z.farba }} aria-pressed={zdroj === z.id} onClick={() => setZdroj(zdroj === z.id ? '' : z.id)}>
-            {z.logo && <Image className="dot-logo" src={z.logo} alt="" width={z.id === 'fps' ? 80 : 46} height={z.id === 'fps' ? 37 : 54} />}
+            {z.logaPoskytovatelov ? (
+              <span className="dot-logos">
+                {z.logaPoskytovatelov.map((l) => <Image key={l.src} {...l} alt="" />)}
+              </span>
+            ) : z.logo && <Image className="dot-logo" src={z.logo} alt="" width={46} height={54} />}
             <small title={z.skratka && z.nazov} style={z.skratka ? { textTransform: 'none' } : undefined}>{z.skratka ?? z.nazov}</small>
             <strong>{eur(spolu(z.id))}</strong>
           </button>
@@ -95,7 +99,7 @@ export default function DotacieView() {
                     <td>{d.rok}</td>
                     <td>
                       <span className="dot-tag" style={{ background: z.farba, color: TAG_TEXT[d.zdroj] ?? '#080e13' }}>
-                        {z.logo && z.id !== 'fps' && <Image className="dot-ico" src={z.logo} alt="" width={14} height={16} />}{z.nazov}
+                        {z.logo && !z.logaPoskytovatelov && <Image className="dot-ico" src={z.logo} alt="" width={14} height={16} />}{z.nazov}
                       </span>
                     </td>
                     <td className="n">{eur(d.suma)}</td>

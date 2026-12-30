@@ -14,7 +14,7 @@ export const DOTACIA_ZDROJE: { id: DotaciaZdroj; nazov: string; /** Kratší ná
   { id: 'mesto', nazov: 'Mesto Košice', farba: '#ff9a3c', logo: '/dotacie/mesto-kosice.png' },
   { id: 'dane', nazov: '2 % z daní', farba: '#c8f567' },
   { id: 'ksk', nazov: 'KSK dotácie', farba: '#b39ddb', logo: '/dotacie/ksk.png' },
-  { id: 'fps', nazov: 'Ministerstvo školstva, výskumu, vývoja a mládeže SR', skratka: 'MŠVVaM SR', farba: '#ed1744', logo: '/dotacie/fps.png', logaPoskytovatelov: [
+  { id: 'fps', nazov: 'Ministerstvo školstva, výskumu, vývoja a mládeže SR', skratka: 'MŠVVaM SR', farba: '#ed1744', logaPoskytovatelov: [
     { src: '/dotacie/ministerstvo-skolstva.png', alt: 'Ministerstvo školstva, výskumu, vývoja a mládeže SR', width: 524, height: 188 },
     { src: '/dotacie/fps.png', alt: 'Fond na podporu športu', width: 320, height: 147 },
   ] },
