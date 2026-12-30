@@ -5,7 +5,7 @@ import { pageMeta } from '@/lib/verejne/seo';
 
 export const metadata: Metadata = pageMeta({
   title: 'Dotácie',
-  description: 'Prehľad dotácií, grantov a podpory FK Košická Nová Ves v rokoch 2010 – 2026: mestská časť, Mesto Košice, KSK, Ministerstvo školstva, vedy, výskumu a športu SR, 2 % z daní a sponzori.',
+  description: 'Prehľad dotácií, grantov a podpory FK Košická Nová Ves v rokoch 2010 – 2026: mestská časť, Mesto Košice, KSK, Ministerstvo školstva, výskumu, vývoja a mládeže SR, 2 % z daní a sponzori.',
   path: '/dotacie',
 });
 
