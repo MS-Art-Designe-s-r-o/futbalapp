@@ -237,6 +237,7 @@ a.cal-ev:hover{filter:brightness(1.25)}
 .dot-card.big{--c:var(--red);cursor:default;padding-right:20px}.dot-card.big:hover{transform:none}
 .dot-card small{display:block;color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
 .dot-card strong{display:block;margin-top:6px;font:700 34px/1 var(--head);white-space:nowrap}
+.dot-card:not(.big) strong{font-size:28px}
 .dot-logo{position:absolute;right:14px;top:50%;transform:translateY(-50%);max-height:54px;max-width:70px;width:auto;height:auto}
 .dot-box{background:var(--panel);border:1px solid var(--line);padding:26px;margin-bottom:26px}
 .dot-box h2{font-size:28px;margin-bottom:20px}
